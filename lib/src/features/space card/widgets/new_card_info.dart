@@ -688,29 +688,97 @@ class _NewCardInfoState extends State<NewCardInfo>
     }
   }
 
-  //todo: estilizar bottom sheets
   void showBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) {
+        final maxHeight = MediaQuery.of(context).size.height * 0.72;
         return Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                space!.descricao,
-                style: const TextStyle(fontSize: 16.0),
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE0D0FF),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Visão geral',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                      color: Color(0xFF1C1426),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Text(
+                        space!.descricao,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF8A8096),
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 48,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                        ),
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(14),
+                          child: const Center(
+                            child: Text(
+                              'Fechar',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16.0),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text('Fechar'),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -1324,14 +1392,33 @@ class _NewCardInfoState extends State<NewCardInfo>
       );
     }
 
+    const ink = Color(0xFF1C1426);
+    const muted = Color(0xFF8A8096);
+    const accent = Color(0xFF7C3AED);
+
+    Widget sectionTitle(String text) {
+      return Text(
+        text,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+          color: ink,
+        ),
+      );
+    }
+
     Widget myFirstWidget() {
       return SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (space!.selectedServices.isNotEmpty)
+            if (space!.selectedServices.isNotEmpty) ...[
+              sectionTitle('Comodidades'),
+              const SizedBox(height: 12),
               SizedBox(
-                height: 60,
+                height: 44,
                 child: Row(
                   children: [
                     Expanded(
@@ -1340,84 +1427,146 @@ class _NewCardInfoState extends State<NewCardInfo>
                         scrollDirection: Axis.horizontal,
                         itemCount: space!.selectedServices.length,
                         itemBuilder: (context, index) {
-                          return Row(
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  decContainer(
-                                    height: 35,
-                                    width: 35,
-                                    allPadding: 5,
-                                    radius: 30,
-                                    color: const Color(0xffF3F3F3),
-                                    child: Image.asset(
-                                      getIconPath(
-                                          space!.selectedServices[index]),
+                          final service = space!.selectedServices[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFE8DFF8),
                                     ),
                                   ),
-                                  if (isEditing)
-                                    Positioned(
-                                      top: -3,
-                                      right: -3,
-                                      child: GestureDetector(
-                                        onTap: () => addOrRemoveService(
-                                            space!.selectedServices[index]),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF7F1FF),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        padding: const EdgeInsets.all(5),
                                         child: Image.asset(
-                                          'lib/assets/images/icon_delete.png',
-                                          width: 20,
+                                          getIconPath(service),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        service,
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (isEditing)
+                                  Positioned(
+                                    top: -4,
+                                    right: -4,
+                                    child: GestureDetector(
+                                      onTap: () => addOrRemoveService(service),
+                                      child: Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFFF4D6D),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.close_rounded,
+                                          size: 12,
+                                          color: Colors.white,
                                         ),
                                       ),
                                     ),
-                                ],
-                              ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              Text(space!.selectedServices[index]),
-                              const SizedBox(
-                                width: 12,
-                              ),
-                            ],
+                                  ),
+                              ],
+                            ),
                           );
                         },
                       ),
                     ),
-                    if (isEditing)
-                      const SizedBox(
-                        width: 10,
-                      ),
-                    if (isEditing)
+                    if (isEditing) ...[
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () =>
                             showBottomSheet2(context, selectedServices),
-                        child: Image.asset(
-                          'lib/assets/images/imagem_mais.png',
-                          width: 30,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F1FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFE0D0FF),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            color: accent,
+                          ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
-            const SizedBox(height: 10),
-            const Text(
-              'Visão geral',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+              const SizedBox(height: 22),
+            ],
+            sectionTitle('Visão geral'),
             const SizedBox(height: 10),
             if (!isEditing)
               GestureDetector(
                 onTap: () => showBottomSheet(context),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    space!.descricao,
-                    style: const TextStyle(
-                      fontSize: 12,
-                    ),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE8DFF8)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        space!.descricao,
+                        maxLines: 5,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: muted,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Ver mais',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1428,18 +1577,12 @@ class _NewCardInfoState extends State<NewCardInfo>
                 controller: visaoGeralEC,
                 fillColor: const Color(0xffF0F0F0),
               ),
-            const SizedBox(height: 16),
-            const Text(
-              'Localização',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            const SizedBox(height: 22),
+            sectionTitle('Localização'),
             const SizedBox(height: 10),
             if (!isEditing)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   onTap: () {
                     Navigator.push(
@@ -1511,65 +1654,127 @@ class _NewCardInfoState extends State<NewCardInfo>
                   ),
                 ],
               ),
-            const SizedBox(height: 24),
-            const Text(
-              'Agente Locador',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+            const SizedBox(height: 22),
+            sectionTitle('Agente locador'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE8DFF8)),
               ),
-            ),
-            const SizedBox(height: 15),
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  child: space!.locadorAvatarUrl != ''
-                      ? CircleAvatar(
-                          backgroundImage: Image.network(
-                            space!.locadorAvatarUrl,
-                            fit: BoxFit.cover,
-                          ).image,
-                          radius: 100,
-                        )
-                      : Text(space!.locadorName[0].toUpperCase()),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  space!.locadorName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
-                  ),
-                ),
-                const Spacer(),
-                if (!isMySpace)
-                  InkWell(
-                    child: Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: const BoxDecoration(
-                        color: Color(0xffF3F3F3),
-                        shape: BoxShape.circle,
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
                       ),
-                      child: const Icon(
-                        Icons.chat_bubble,
-                        color: Color(0xff9747FF),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF6100FF).withOpacity(0.2),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: CircleAvatar(
+                        backgroundColor: const Color(0xFFF3EBFF),
+                        backgroundImage: space!.locadorAvatarUrl != ''
+                            ? NetworkImage(space!.locadorAvatarUrl)
+                            : null,
+                        child: space!.locadorAvatarUrl != ''
+                            ? null
+                            : Text(
+                                space!.locadorName.isNotEmpty
+                                    ? space!.locadorName[0].toUpperCase()
+                                    : '?',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  color: accent,
+                                ),
+                              ),
                       ),
                     ),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ChatPage(
-                            receiverID: space!.userId,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          space!.locadorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Anfitrião do espaço',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              ],
+                  if (!isMySpace)
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatPage(
+                                receiverID: space!.userId,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Ink(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F1FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFE0D0FF),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.chat_bubble_rounded,
+                            color: accent,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
+            const SizedBox(height: 16),
           ],
         ),
       );
@@ -1590,19 +1795,27 @@ class _NewCardInfoState extends State<NewCardInfo>
             ),
           )
         : Scaffold(
+            backgroundColor: const Color(0xFFFAF7FC),
             extendBodyBehindAppBar: true,
             appBar: AppBar(
-              foregroundColor: Colors.black,
+              foregroundColor: const Color(0xFF1C1426),
               leading: Padding(
-                padding: const EdgeInsets.only(left: 18.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.7),
-                    shape: BoxShape.circle,
-                  ),
+                padding: const EdgeInsets.only(left: 16),
+                child: Material(
+                  color: Colors.transparent,
                   child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
                     onTap: () => Navigator.of(context).pop(),
-                    child: const Icon(Icons.arrow_back),
+                    child: Ink(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.92),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE8DFF8)),
+                      ),
+                      child: const Icon(Icons.arrow_back_rounded, size: 22),
+                    ),
                   ),
                 ),
               ),
@@ -1611,50 +1824,63 @@ class _NewCardInfoState extends State<NewCardInfo>
               elevation: 0,
               actions: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 18.0),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.7),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 3),
-                      child: InkWell(
-                        onTap: () => share(),
-                        child: const Icon(Icons.share),
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => share(),
+                      child: Ink(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE8DFF8)),
+                        ),
+                        child: const Icon(Icons.ios_share_rounded, size: 20),
                       ),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 18.0),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.7),
-                      shape: BoxShape.circle,
-                    ),
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Material(
+                    color: Colors.transparent,
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
                       onTap: toggle,
-                      child: space!.isFavorited
-                          ? const Icon(
-                              Icons.favorite,
-                              color: Colors.red,
-                            )
-                          : const Icon(
-                              Icons.favorite_outline,
-                            ),
+                      child: Ink(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE8DFF8)),
+                        ),
+                        child: Icon(
+                          space!.isFavorited
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_outline_rounded,
+                          color: space!.isFavorited
+                              ? const Color(0xFFFF4D6D)
+                              : const Color(0xFF1C1426),
+                          size: 22,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
               flexibleSpace: AnimatedContainer(
                 duration: const Duration(milliseconds: 400),
-                color: isCarouselVisible ? Colors.transparent : Colors.white,
+                color: isCarouselVisible
+                    ? Colors.transparent
+                    : const Color(0xFFFAF7FC),
               ),
             ),
             body: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1675,6 +1901,7 @@ class _NewCardInfoState extends State<NewCardInfo>
                                   .map((imageUrl) => Image.network(
                                         imageUrl.toString(),
                                         fit: BoxFit.cover,
+                                        width: double.infinity,
                                       ))
                                   .toList(),
                               options: CarouselOptions(
@@ -1708,24 +1935,23 @@ class _NewCardInfoState extends State<NewCardInfo>
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 18, vertical: 6),
+                                        horizontal: 16, vertical: 8),
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(50),
+                                      borderRadius: BorderRadius.circular(14),
                                       gradient: const LinearGradient(
                                         colors: [
-                                          Color(0xff9747FF),
-                                          Color(0xff44300b1),
+                                          Color(0xFF9747FF),
+                                          Color(0xFF6100FF),
                                         ],
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
                                       ),
                                     ),
                                     child: const Text(
                                       'Postar feed',
                                       style: TextStyle(
+                                        fontFamily: 'Inter',
                                         fontSize: 12,
                                         color: Colors.white,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -1736,83 +1962,94 @@ class _NewCardInfoState extends State<NewCardInfo>
                       ),
                     ],
                   ),
-                  const SizedBox(
-                    height: 10,
-                  ),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: space!.imagesUrl.map((url) {
                       int index = space!.imagesUrl.indexOf(url);
-                      return Container(
-                        width: 8.0,
-                        height: 8.0,
-                        margin: const EdgeInsets.symmetric(horizontal: 4.0),
+                      final active = _currentSlide == index;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: active ? 16 : 7,
+                        height: 7,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _currentSlide == index
-                              ? const Color(0xff9747FF)
-                              : Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(99),
+                          color: active
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFFD9CFF0),
                         ),
                       );
                     }).toList(),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                space!.titulo,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                              Expanded(
+                                child: Text(
+                                  space!.titulo,
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3,
+                                    color: Color(0xFF1C1426),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(
-                                width: 7,
-                              ),
+                              const SizedBox(width: 10),
                               Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(5),
-                                  color: _getColor(
-                                    averageRating,
-                                  ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 5,
                                 ),
-                                height: 26,
-                                width: 26,
-                                child: Center(
-                                  child: Text(
-                                    averageRating.toStringAsFixed(1),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  color: _getColor(averageRating),
+                                ),
+                                child: Text(
+                                  averageRating.toStringAsFixed(1),
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                              const Spacer(),
-                              if (!isEditing)
+                              if (!isEditing) ...[
+                                const SizedBox(width: 10),
                                 Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      style: const TextStyle(
-                                          color: Color(0xff44300b1),
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700),
                                       "R\$ ${trocarPontoPorVirgula(space!.preco)}",
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        color: Color(0xFF6100FF),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                     const Text(
-                                      'Por hora',
-                                      style: TextStyle(fontSize: 12),
+                                      'por hora',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: Color(0xFF8A8096),
+                                      ),
                                     ),
                                   ],
                                 ),
+                              ],
                               if (isEditing)
                                 SizedBox(
                                   width: 110,
@@ -1830,84 +2067,80 @@ class _NewCardInfoState extends State<NewCardInfo>
                                     controller: precoEC,
                                     fillColor: const Color(0xffF0F0F0),
                                   ),
-                                )
+                                ),
                             ],
                           ),
                         ),
+                        const SizedBox(height: 8),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Row(
                             children: [
-                              Image.asset('lib/assets/images/icon_gps.png',
-                                  height: 28),
+                              const Icon(
+                                Icons.location_on_rounded,
+                                size: 18,
+                                color: Color(0xFF7C3AED),
+                              ),
                               const SizedBox(width: 4),
-                              Text(
-                                '${space!.cidade}, ${space!.estado}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w400,
+                              Expanded(
+                                child: Text(
+                                  '${space!.cidade}, ${space!.estado}',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF8A8096),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
                         Container(
                           decoration: const BoxDecoration(
                             border: Border(
                               bottom: BorderSide(
-                                color: Color(0xffE4E4E4),
+                                color: Color(0xFFE8DFF8),
                                 width: 1.2,
                               ),
                             ),
                           ),
                           child: TabBar(
                             controller: tabController,
-                            indicatorColor: const Color(0xff9747FF),
-                            labelPadding: const EdgeInsets.only(bottom: 15),
+                            indicatorColor: const Color(0xFF7C3AED),
+                            indicatorWeight: 2.5,
+                            labelColor: const Color(0xFF7C3AED),
+                            unselectedLabelColor: const Color(0xFF8A8096),
+                            labelStyle: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                            unselectedLabelStyle: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                            labelPadding: const EdgeInsets.only(bottom: 12),
                             tabs: const [
-                              Text(
-                                'Sobre',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                'Galeria',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                'Avaliação',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
-                                ),
-                              ),
+                              Text('Sobre'),
+                              Text('Galeria'),
+                              Text('Avaliação'),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 14),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Column(
                             children: [
-                              Column(
-                                children: [
-                                  if (tabController.index == 0)
-                                    myFirstWidget(), // Sobre
-                                  if (tabController.index == 1)
-                                    mySecondWidget(), // Galeria
-                                  if (tabController.index == 2)
-                                    myThirdWidget(), // Avaliação
-                                ],
-                              ),
+                              if (tabController.index == 0)
+                                myFirstWidget(), // Sobre
+                              if (tabController.index == 1)
+                                mySecondWidget(), // Galeria
+                              if (tabController.index == 2)
+                                myThirdWidget(), // Avaliação
                             ],
                           ),
                         ),
@@ -1924,12 +2157,14 @@ class _NewCardInfoState extends State<NewCardInfo>
                   topLeft: Radius.circular(20),
                   topRight: Radius.circular(20),
                 ),
+                border: const Border(
+                  top: BorderSide(color: Color(0xFFE8DFF8)),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                    spreadRadius: 2,
-                    offset: const Offset(0, -2),
+                    color: const Color(0xFF6100FF).withOpacity(0.06),
+                    blurRadius: 14,
+                    offset: const Offset(0, -4),
                   ),
                 ],
               ),

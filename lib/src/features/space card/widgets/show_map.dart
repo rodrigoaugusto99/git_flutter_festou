@@ -29,76 +29,121 @@ class ShowMap extends StatefulWidget {
 }
 
 class _ShowMapState extends State<ShowMap> {
+  static const _bg = Color(0xFFFAF7FC);
+  static const _accent = Color(0xFF7C3AED);
+  static const _fallback = LatLng(-22.9068, -43.1729); // Rio de Janeiro
+
   GoogleMapController? mapController;
-  LatLng? selectedLocation; // Alterada para ser uma variável nula
+  LatLng? selectedLocation;
+  bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
-    loadLocalInfo(
-      cidade: widget.space.cidade,
-      bairro: widget.space.bairro,
-      logradouro: widget.space.logradouro,
-      numero: widget.space.numero,
-    );
     super.initState();
+    _resolveLocation();
   }
 
-  Future<void> loadLocalInfo({
-    String? cidade,
-    String? bairro,
-    String? logradouro,
-    String? numero,
-  }) async {
+  @override
+  void dispose() {
+    mapController?.dispose();
+    mapController = null;
+    super.dispose();
+  }
+
+  bool _hasStoredCoordinates() {
+    return widget.space.latitude != 0.0 && widget.space.longitude != 0.0;
+  }
+
+  Future<void> _resolveLocation() async {
+    if (_hasStoredCoordinates()) {
+      final coords = LatLng(widget.space.latitude, widget.space.longitude);
+      if (!mounted) return;
+      setState(() {
+        selectedLocation = coords;
+        _loading = false;
+        _failed = false;
+      });
+      await _moveCamera(coords);
+      return;
+    }
+
+    await _geocodeFromAddress();
+  }
+
+  Future<void> _geocodeFromAddress() async {
     try {
-      if (cidade == null &&
-          bairro == null &&
-          logradouro == null &&
-          numero == null) {
+      final parts = <String>[
+        if (widget.space.logradouro.trim().isNotEmpty) widget.space.logradouro,
+        if (widget.space.numero.trim().isNotEmpty) widget.space.numero,
+        if (widget.space.bairro.trim().isNotEmpty) widget.space.bairro,
+        if (widget.space.cidade.trim().isNotEmpty) widget.space.cidade,
+      ];
+
+      if (parts.isEmpty) {
         log('Nenhum dado de endereço fornecido.');
+        if (!mounted) return;
+        setState(() {
+          selectedLocation = _fallback;
+          _loading = false;
+          _failed = true;
+        });
         return;
       }
 
-      // Construa o endereço completo concatenando as partes do endereço
-      String fullAddress = '';
-      if (logradouro != null) {
-        fullAddress += '$logradouro, ';
-      }
-      if (numero != null) {
-        fullAddress += '$numero, ';
-      }
-      if (bairro != null) {
-        fullAddress += '$bairro, ';
-      }
-      if (cidade != null) {
-        fullAddress += cidade;
-      }
+      final fullAddress = parts.join(', ');
+      final locations = await locationFromAddress(fullAddress);
 
-      // Obter coordenadas geográficas a partir do endereço completo
-      List<Location> locations = await locationFromAddress(fullAddress);
+      if (!mounted) return;
 
       if (locations.isNotEmpty) {
-        LatLng coordinates = LatLng(
+        final coordinates = LatLng(
           locations.first.latitude,
           locations.first.longitude,
         );
-
-        // Atualizar a posição da câmera do GoogleMap
-        mapController?.animateCamera(
-          CameraUpdate.newLatLng(coordinates),
-        );
-
-        // Definir a variável selectedLocation
         setState(() {
           selectedLocation = coordinates;
+          _loading = false;
+          _failed = false;
         });
-        await Future.delayed(const Duration(seconds: 1));
-        setState(() {});
+        await _moveCamera(coordinates);
       } else {
         log('Nenhum resultado encontrado para o endereço: $fullAddress');
+        setState(() {
+          selectedLocation = _fallback;
+          _loading = false;
+          _failed = true;
+        });
       }
     } catch (e) {
-      // Lidar com erros, como endereço inválido ou problemas de geocodificação
       log('Erro ao obter coordenadas a partir do endereço: $e');
+      if (!mounted) return;
+      setState(() {
+        selectedLocation = _fallback;
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  Future<void> _moveCamera(LatLng coordinates) async {
+    final controller = mapController;
+    if (controller == null) return;
+    try {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(coordinates, 13.5),
+      );
+    } catch (e) {
+      log('Erro ao mover câmera do mapa: $e');
+    }
+  }
+
+  Future<void> _onMapCreated(GoogleMapController controller) async {
+    mapController = controller;
+    if (selectedLocation != null) {
+      // Garante o posicionamento mesmo se o mapa montou antes do animate.
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await _moveCamera(selectedLocation!);
     }
   }
 
@@ -120,37 +165,73 @@ class _ShowMapState extends State<ShowMap> {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(8.0), // Arredonda o Container
+        borderRadius: BorderRadius.circular(8.0),
         child: Stack(
           children: [
-            GoogleMap(
-              onMapCreated: (controller) {
-                mapController = controller;
-              },
-              initialCameraPosition: CameraPosition(
-                target: selectedLocation ?? const LatLng(0, 0),
-                zoom: 13.5,
+            if (_loading || selectedLocation == null)
+              Container(
+                color: _bg,
+                alignment: Alignment.center,
+                child: const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: _accent,
+                  ),
+                ),
+              )
+            else
+              GoogleMap(
+                key: ValueKey(
+                  '${selectedLocation!.latitude}_${selectedLocation!.longitude}',
+                ),
+                onMapCreated: _onMapCreated,
+                initialCameraPosition: CameraPosition(
+                  target: selectedLocation!,
+                  zoom: 13.5,
+                ),
+                circles: {
+                  Circle(
+                    circleId: const CircleId('locationCircle'),
+                    center: selectedLocation!,
+                    radius: 1000,
+                    strokeWidth: 0,
+                    fillColor: Colors.red.withOpacity(0.3),
+                    strokeColor: Colors.red,
+                  ),
+                },
+                zoomControlsEnabled: widget.zoomControlsEnabled,
+                scrollGesturesEnabled: widget.scrollGesturesEnabled,
+                zoomGesturesEnabled: widget.zoomGesturesEnabled,
+                myLocationButtonEnabled: false,
+                compassEnabled: false,
+                mapToolbarEnabled: false,
               ),
-              onCameraMove: (CameraPosition position) {
-                // Imprime o valor do zoom no terminal sempre que ele mudar
-              },
-              circles: selectedLocation != null
-                  ? {
-                      Circle(
-                        circleId: const CircleId('locationCircle'),
-                        center: selectedLocation!,
-                        radius: 1000, // Raio em metros
-                        strokeWidth: 0,
-                        fillColor: Colors.red.withOpacity(
-                            0.3), // Cor de preenchimento vermelho claro
-                        strokeColor: Colors.red,
-                      ),
-                    }
-                  : <Circle>{},
-              zoomControlsEnabled: widget.zoomControlsEnabled,
-              scrollGesturesEnabled: widget.scrollGesturesEnabled,
-              zoomGesturesEnabled: widget.zoomGesturesEnabled,
-            ),
+            if (_failed && !_loading)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.92),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'Não foi possível localizar o endereço exato.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF8A8096),
+                    ),
+                  ),
+                ),
+              ),
             Visibility(
               visible: widget.x,
               child: const Positioned(
