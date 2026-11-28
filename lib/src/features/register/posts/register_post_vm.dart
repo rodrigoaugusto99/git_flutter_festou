@@ -50,17 +50,14 @@ class RegisterPostVm with ChangeNotifier {
   void pickImages() async {
     final imagePicker = ImagePicker();
     final List<XFile> images = await imagePicker.pickMultiImage();
-    for (XFile image in images) {
-      final imageFile = File(image.path);
-      imagesToRegister.add(imageFile);
+    if (images.isEmpty) return;
+
+    for (final image in images) {
+      imagesToRegister.add(File(image.path));
     }
 
-    photoShowing = imagesToRegister[0];
-
+    photoShowing ??= imagesToRegister.first;
     notifyListeners();
-    // if (imageFiles != []) {
-    //   imagesToRegister!.add(imageFiles);
-    // }
   }
 
   void validateForm() {

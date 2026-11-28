@@ -1,12 +1,11 @@
 import 'dart:developer';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/loading_indicator.dart';
 import 'package:festou/src/features/register/posts/register_post_vm.dart';
-import 'package:festou/src/features/widgets/custom_textformfield.dart';
-import 'package:festou/src/helpers/helpers.dart';
 import 'package:festou/src/models/space_model.dart';
-import 'package:svg_flutter/svg.dart';
 
 class RegisterPostPage extends StatefulWidget {
   final SpaceModel spaceModel;
@@ -20,7 +19,13 @@ class RegisterPostPage extends StatefulWidget {
 }
 
 class _RegisterPostPageState extends State<RegisterPostPage> {
+  static const _bg = Color(0xFFFAF7FC);
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   late RegisterPostVm vm;
+
   @override
   void initState() {
     vm = RegisterPostVm(spaceModel: widget.spaceModel);
@@ -39,270 +44,675 @@ class _RegisterPostPageState extends State<RegisterPostPage> {
     setState(() {});
   }
 
-  bool isLoadingRegister = false;
-
   void _showLoadingDialog(BuildContext context) {
     showDialog(
       context: context,
-      barrierDismissible: false, // Impede fechar ao tocar fora
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent, // Fundo preto
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: const Padding(
-          padding: EdgeInsets.all(20.0),
-          child: CustomLoadingIndicator(),
+      barrierDismissible: false,
+      builder: (context) => const Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Center(child: CustomLoadingIndicator()),
+      ),
+    );
+  }
+
+  Future<void> _publish() async {
+    FocusScope.of(context).unfocus();
+
+    if (vm.imagesToRegister.isEmpty || vm.photoShowing == null) {
+      Messages.showError('Adicione pelo menos uma foto', context);
+      return;
+    }
+
+    if (!(vm.formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    try {
+      _showLoadingDialog(context);
+      await vm.register();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      Navigator.of(context).pop();
+      Messages.showSuccess('Publicação realizada', context);
+    } on Exception catch (e) {
+      log(e.toString());
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      Messages.showError('Erro ao publicar. Tente novamente.', context);
+    }
+  }
+
+  Widget _headerButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: Colors.white,
+            border: Border.all(color: const Color(0xFFE8DFF8)),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.07),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Icon(icon, color: _ink, size: 20),
         ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String title, {String? subtitle}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _ink,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: _muted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _field({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required String? Function(String?) validator,
+    int maxLines = 1,
+    int? maxLength,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: _ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8DFF8)),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: TextFormField(
+            controller: controller,
+            validator: validator,
+            maxLines: maxLines,
+            maxLength: maxLength,
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: _ink,
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: _muted,
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              counterStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                color: _muted,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _coverPicker() {
+    final hasPhoto = vm.photoShowing != null;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: vm.pickImages,
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          height: 240,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: Colors.white,
+            border: Border.all(
+              color: hasPhoto
+                  ? const Color(0xFFE0D0FF)
+                  : const Color(0xFFE8DFF8),
+              width: hasPhoto ? 1.5 : 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(19),
+            child: hasPhoto
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(
+                        vm.photoShowing!,
+                        fit: BoxFit.cover,
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(14, 28, 14, 14),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withOpacity(0),
+                                Colors.black.withOpacity(0.55),
+                              ],
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.92),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.photo_camera_rounded,
+                                      size: 14,
+                                      color: _accent,
+                                    ),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Trocar fotos',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: _ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF7C3AED)
+                                      .withOpacity(0.92),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: const Text(
+                                  'Capa',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFF7F1FF), Color(0xFFEFE4FF)],
+                          ),
+                          border: Border.all(color: const Color(0xFFE0D0FF)),
+                        ),
+                        child: const Icon(
+                          Icons.add_photo_alternate_rounded,
+                          size: 32,
+                          color: _accent,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Adicionar fotos',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: _ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Toque para selecionar imagens do álbum',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: _muted,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _thumbnails() {
+    if (vm.imagesToRegister.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 18),
+        _sectionLabel(
+          'Fotos selecionadas',
+          subtitle: 'Toque em uma foto para definir a capa',
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 96,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: vm.imagesToRegister.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final file = vm.imagesToRegister[index];
+              final isCover = vm.photoShowing == file;
+              return _ThumbnailTile(
+                file: file,
+                isCover: isCover,
+                onTap: () => vm.onPhotoTap(index),
+                onDelete: () => vm.deletarImagem(index),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _spaceChip() {
+    final space = widget.spaceModel;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE8DFF8)),
+        boxShadow: [
+          BoxShadow(
+            color: _accent.withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: space.imagesUrl.isNotEmpty
+                  ? Image.network(space.imagesUrl.first, fit: BoxFit.cover)
+                  : Container(
+                      color: const Color(0xFFF3EBFF),
+                      child: const Icon(
+                        Icons.home_work_rounded,
+                        color: _accent,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Publicando em',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: _muted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  space.titulo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // RegisterPostVm vm = RegisterPostVm(spaceModel: widget.spaceModel);
-
-    log(vm.photoShowing.toString());
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Postar feed',
-          style: TextStyle(
-              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
-        ),
-        elevation: 0,
-        backgroundColor: const Color(0xfff8f8f8),
-      ),
-      backgroundColor: const Color(0xffF8F8F8),
-      body: SingleChildScrollView(
-        child: Form(
-          key: vm.formKey,
-          child: Stack(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
                 children: [
-                  //todo: quadrado grande com foto no meio
-                  Padding(
-                    padding:
-                        const EdgeInsets.only(top: 32, left: 32, right: 32),
-                    child: decContainer(
-                      onTap: vm.pickImages,
-                      allPadding: 10,
-                      height: MediaQuery.of(context).size.height / 3,
-                      color: const Color(0xff9747FF).withOpacity(0.3),
-                      radius: 10,
-                      child: vm.photoShowing == null
-                          ? decContainer(
-                              color: const Color(0xffF2F2F2),
-                              radius: 25,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  decContainer(
-                                    height: 90,
-                                    width: 90,
-                                    radius: 100,
-                                    color: Colors.white,
-                                    allPadding: 10,
-                                    child: SvgPicture.asset(
-                                      'lib/assets/images/icon_camera.svg',
-                                      color: const Color(0xff4300B1),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.file(
-                                  vm.photoShowing!,
-                                  // scale: 2,
-                                  fit: BoxFit.cover,
-                                ),
-                                Positioned(
-                                  bottom: 10,
-                                  right: 0,
-                                  child: decContainer(
-                                    height: 90,
-                                    width: 90,
-                                    radius: 100,
-                                    color: Colors.white.withOpacity(0.6),
-                                    allPadding: 10,
-                                    child: SvgPicture.asset(
-                                      'lib/assets/images/icon_camera.svg',
-                                      color: const Color(0xff4300B1),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
+                  _headerButton(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  if (vm.imagesToRegister.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(left: 32),
-                      child: Text('Escolha sua foto de capa'),
-                    ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 32),
-                    child: SizedBox(
-                      height: 100,
-                      child: ListView.builder(
-                        clipBehavior: Clip.none,
-                        scrollDirection: Axis.horizontal,
-                        itemCount: vm.imagesToRegister.length,
-                        itemBuilder: (context, index) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                decContainer(
-                                  onTap: () => vm.onPhotoTap(index),
-                                  height: 100,
-                                  width: 100,
-                                  radius: 10,
-                                  color: Colors.grey[400],
-                                  allPadding: 7,
-                                  child: decContainer(
-                                    radius: 10,
-                                    color: Colors.red,
-                                    child: Image.file(
-                                      vm.imagesToRegister[index],
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                                if (vm.photoShowing ==
-                                    vm.imagesToRegister[index])
-                                  Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      decContainer(
-                                        radius: 10,
-                                        color: Colors.black.withOpacity(0.5),
-                                        height: 100,
-                                        width: 100,
-                                      ),
-                                      const Icon(
-                                        Icons.photo,
-                                        size: 50,
-                                        color: Colors.white,
-                                      ),
-                                    ],
-                                  ),
-                                Positioned(
-                                  top: -10,
-                                  right: -10,
-                                  child: decContainer(
-                                    onTap: () => vm.deletarImagem(index),
-                                    radius: 50,
-                                    color: Colors.red,
-                                    child: const Icon(
-                                      Icons.close,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                )
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 30, vertical: 30),
+                  const SizedBox(width: 12),
+                  const Expanded(
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        //todo: opcao de capa de post (colocar no index 0 do array)
-                        //todo:p isso, exibir miniaturas em listview hori. e cover icon por cima aonde clicar, sinalizand.
-                        CustomTextformfield(
-                          label: 'Nome',
-                          controller: vm.tituloEC,
-                          validator: vm.validate(),
+                        Text(
+                          'Postar feed',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            color: _ink,
+                          ),
                         ),
-                        /*
-                          os textfields, ao serem clicados, abrira um dialog com o campo a ser
-                          preenchido e os botoes cancelar e salvar. Ao salvar, o texto vai aparecer 
-                          no espaco abaixo, aparecendo botao de editar. titulo obrigatório apenas
-                           */
-                        const SizedBox(height: 15),
-                        CustomTextformfield(
-                          label: 'Descrição',
-                          controller: vm.descricaoEC,
-                          validator: vm.validate(),
-                          isBig: true,
-                          maxLength: 200,
-                        ),
-                        const SizedBox(height: 20),
-                        GestureDetector(
-                          onTap: () async {
-                            try {
-                              _showLoadingDialog(context);
-
-                              await vm.register();
-                              //await Future.delayed(const Duration(seconds: 3));
-                              if (context.mounted) {
-                                Navigator.of(context).pop();
-                                Navigator.of(context).pop();
-                              }
-
-                              Messages.showSuccess(
-                                  'Publicação realizada', context);
-                            } on Exception catch (e) {
-                              log(e.toString());
-                            }
-                          },
-                          child: Container(
-                            alignment: Alignment.center,
-                            height: 35,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(50),
-                              gradient: const LinearGradient(
-                                colors: [
-                                  Color(0xff9747FF),
-                                  Color(0xff44300b1),
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                            ),
-                            child: const Text(
-                              'Publicar',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white),
-                            ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Compartilhe novidades do seu espaço',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _muted,
                           ),
                         ),
                       ],
                     ),
-                  )
+                  ),
                 ],
               ),
-              // if (!isLoadingRegister)
-              //   Positioned.fill(
-              //     child: Container(
-              //       decoration: BoxDecoration(
-              //         color: Colors.black.withOpacity(0.5),
-              //       ),
-              //     ),
-              //   )
-            ],
-          ),
+            ),
+            Expanded(
+              child: Form(
+                key: vm.formKey,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _spaceChip(),
+                      const SizedBox(height: 20),
+                      _sectionLabel(
+                        'Fotos',
+                        subtitle: 'A primeira foto selecionada vira a capa',
+                      ),
+                      const SizedBox(height: 12),
+                      _coverPicker(),
+                      _thumbnails(),
+                      const SizedBox(height: 22),
+                      _sectionLabel('Detalhes da publicação'),
+                      const SizedBox(height: 14),
+                      _field(
+                        controller: vm.tituloEC,
+                        label: 'Título',
+                        hint: 'Dê um nome para o post',
+                        validator: vm.validate(),
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        controller: vm.descricaoEC,
+                        label: 'Descrição',
+                        hint: 'Conte o que está acontecendo...',
+                        validator: vm.validate(),
+                        maxLines: 5,
+                        maxLength: 200,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: const Border(
+                  top: BorderSide(color: Color(0xFFE8DFF8)),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _accent.withOpacity(0.06),
+                    blurRadius: 14,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF6100FF).withOpacity(0.28),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _publish,
+                        borderRadius: BorderRadius.circular(14),
+                        child: const Center(
+                          child: Text(
+                            'Publicar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _ThumbnailTile extends StatelessWidget {
+  final File file;
+  final bool isCover;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const _ThumbnailTile({
+    required this.file,
+    required this.isCover,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Ink(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isCover
+                      ? const Color(0xFF7C3AED)
+                      : const Color(0xFFE8DFF8),
+                  width: isCover ? 2 : 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF6100FF)
+                        .withOpacity(isCover ? 0.16 : 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.file(file, fit: BoxFit.cover),
+                    if (isCover)
+                      Container(
+                        color: const Color(0xFF6100FF).withOpacity(0.28),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.check_circle_rounded,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -6,
+          right: -6,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onDelete,
+              borderRadius: BorderRadius.circular(99),
+              child: Ink(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFF4D6D),
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

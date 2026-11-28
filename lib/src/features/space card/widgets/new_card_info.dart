@@ -1824,7 +1824,9 @@ class _NewCardInfoState extends State<NewCardInfo>
               elevation: 0,
               actions: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: EdgeInsets.only(
+                    right: (!isMySpace && !widget.isLocadorFlow) ? 8 : 16,
+                  ),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -1843,34 +1845,35 @@ class _NewCardInfoState extends State<NewCardInfo>
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: toggle,
-                      child: Ink(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE8DFF8)),
-                        ),
-                        child: Icon(
-                          space!.isFavorited
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_outline_rounded,
-                          color: space!.isFavorited
-                              ? const Color(0xFFFF4D6D)
-                              : const Color(0xFF1C1426),
-                          size: 22,
+                if (!isMySpace && !widget.isLocadorFlow)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: toggle,
+                        child: Ink(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.92),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE8DFF8)),
+                          ),
+                          child: Icon(
+                            space!.isFavorited
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_outline_rounded,
+                            color: space!.isFavorited
+                                ? const Color(0xFFFF4D6D)
+                                : const Color(0xFF1C1426),
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
               flexibleSpace: AnimatedContainer(
                 duration: const Duration(milliseconds: 400),
