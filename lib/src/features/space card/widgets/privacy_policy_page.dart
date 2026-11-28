@@ -226,8 +226,11 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
               color: const Color(0xFFF7F1FF),
               borderRadius: BorderRadius.circular(12),
             ),
-            padding: const EdgeInsets.all(8),
-            child: Image.asset('lib/assets/images/icon_privacidade.png'),
+            child: const Icon(
+              Icons.privacy_tip_rounded,
+              color: _accent,
+              size: 20,
+            ),
           ),
         ],
       ),

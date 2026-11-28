@@ -21,6 +21,7 @@ class MySliverListToCardInfo extends StatelessWidget {
     final y = MediaQuery.of(context).size.height;
     return ListView.builder(
       shrinkWrap: true,
+      padding: const EdgeInsets.only(top: 8),
       physics: const NeverScrollableScrollPhysics(),
       itemCount: spaces.length,
       itemBuilder: (context, index) {

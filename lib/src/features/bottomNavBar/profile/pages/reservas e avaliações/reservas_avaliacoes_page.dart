@@ -92,10 +92,10 @@ class _ReservasAvaliacoesPageState extends State<ReservasAvaliacoesPage> {
                 Text(
                   'Reservas e avaliações',
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
+                    fontFamily: 'RedHatDisplay',
+                    fontWeight: FontWeight.w900,
                     fontSize: 22,
-                    letterSpacing: -0.2,
+                    letterSpacing: -0.4,
                     color: _ink,
                   ),
                 ),
@@ -110,6 +110,19 @@ class _ReservasAvaliacoesPageState extends State<ReservasAvaliacoesPage> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F1FF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.event_available_rounded,
+              color: _accent,
+              size: 20,
             ),
           ),
         ],

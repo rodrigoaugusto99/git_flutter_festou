@@ -245,8 +245,11 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
               color: const Color(0xFFF7F1FF),
               borderRadius: BorderRadius.circular(12),
             ),
-            padding: const EdgeInsets.all(8),
-            child: Image.asset('lib/assets/images/icon_termos.png'),
+            child: const Icon(
+              Icons.description_rounded,
+              color: _accent,
+              size: 20,
+            ),
           ),
         ],
       ),
@@ -273,9 +276,8 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
                     colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
                   ),
             color: outlined ? Colors.white : null,
-            border: outlined
-                ? Border.all(color: const Color(0xFFE0D0FF))
-                : null,
+            border:
+                outlined ? Border.all(color: const Color(0xFFE0D0FF)) : null,
             boxShadow: outlined
                 ? null
                 : [

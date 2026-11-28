@@ -420,7 +420,6 @@ class SpaceWidget extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Ink(
-          height: 88,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -432,112 +431,124 @@ class SpaceWidget extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF6100FF).withOpacity(isSelected ? 0.12 : 0.05),
+                color: const Color(0xFF6100FF)
+                    .withOpacity(isSelected ? 0.12 : 0.05),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.horizontal(
-                  left: Radius.circular(15),
-                ),
-                child: SizedBox(
-                  width: 88,
-                  height: 88,
-                  child: space.imagesUrl.isNotEmpty
-                      ? Image.network(
-                          space.imagesUrl[0],
-                          fit: BoxFit.cover,
-                        )
-                      : Container(
-                          color: const Color(0xFFF3EBFF),
-                          child: const Icon(
-                            Icons.image_outlined,
-                            color: Color(0xFF7C3AED),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.horizontal(
+                    left: Radius.circular(15),
+                  ),
+                  child: SizedBox(
+                    width: 92,
+                    child: space.imagesUrl.isNotEmpty
+                        ? Image.network(
+                            space.imagesUrl[0],
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            color: const Color(0xFFF3EBFF),
+                            child: const Icon(
+                              Icons.image_outlined,
+                              color: Color(0xFF7C3AED),
+                            ),
                           ),
-                        ),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        space.titulo,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1C1426),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${space.bairro}, ${space.cidade}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF8A8096),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: getColor(double.parse(space.averageRating)),
-                        ),
-                        child: Text(
-                          double.parse(space.averageRating).toStringAsFixed(1),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          space.titulo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            color: Colors.white,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11,
+                            color: Color(0xFF1C1426),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFF7C3AED)
-                          : const Color(0xFFD9CFF0),
-                      width: 2,
+                        const SizedBox(height: 4),
+                        Text(
+                          '${space.bairro}, ${space.cidade}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF8A8096),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            color:
+                                getColor(double.parse(space.averageRating)),
+                          ),
+                          child: Text(
+                            double.parse(space.averageRating)
+                                .toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    color: isSelected
-                        ? const Color(0xFF7C3AED)
-                        : Colors.transparent,
                   ),
-                  child: isSelected
-                      ? const Icon(Icons.check, size: 14, color: Colors.white)
-                      : null,
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: Center(
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFFD9CFF0),
+                          width: 2,
+                        ),
+                        color: isSelected
+                            ? const Color(0xFF7C3AED)
+                            : Colors.transparent,
+                      ),
+                      child: isSelected
+                          ? const Icon(
+                              Icons.check,
+                              size: 14,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

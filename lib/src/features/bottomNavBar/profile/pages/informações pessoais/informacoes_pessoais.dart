@@ -383,6 +383,19 @@ class _InformacoesPessoaisState extends ConsumerState<InformacoesPessoais> {
               ],
             ),
           ),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F1FF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.person_rounded,
+              color: _accent,
+              size: 20,
+            ),
+          ),
         ],
       ),
     );

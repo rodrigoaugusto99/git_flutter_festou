@@ -79,7 +79,7 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Row(
         children: [
           Material(
@@ -94,13 +94,6 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
                   borderRadius: BorderRadius.circular(16),
                   color: Colors.white,
                   border: Border.all(color: const Color(0xFFE8DFF8)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _accent.withOpacity(0.07),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: const Icon(
                   Icons.arrow_back_rounded,
@@ -118,10 +111,10 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
                 Text(
                   'Notificações',
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
+                    fontFamily: 'RedHatDisplay',
+                    fontWeight: FontWeight.w900,
                     fontSize: 22,
-                    letterSpacing: -0.2,
+                    letterSpacing: -0.4,
                     color: _ink,
                   ),
                 ),
@@ -146,7 +139,7 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              Icons.notifications_none_rounded,
+              Icons.notifications_rounded,
               color: _accent,
               size: 20,
             ),
@@ -157,27 +150,19 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
   }
 
   Widget _emptyState() {
-    return Center(
+    return const Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+        padding: EdgeInsets.symmetric(horizontal: 32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7F1FF),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.notifications_off_outlined,
-                color: _accent,
-                size: 32,
-              ),
+            Icon(
+              Icons.notifications_off_outlined,
+              color: _accent,
+              size: 48,
             ),
-            const SizedBox(height: 16),
-            const Text(
+            SizedBox(height: 16),
+            Text(
               'Nenhuma notificação',
               style: TextStyle(
                 fontFamily: 'Inter',
@@ -186,8 +171,8 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
                 color: _ink,
               ),
             ),
-            const SizedBox(height: 6),
-            const Text(
+            SizedBox(height: 6),
+            Text(
               'Quando houver novidades, elas aparecerão aqui.',
               textAlign: TextAlign.center,
               style: TextStyle(

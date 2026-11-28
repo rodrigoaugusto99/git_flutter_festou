@@ -5,6 +5,7 @@ import 'package:festou/src/features/bottomNavBar/profile/pages/central/central_d
 import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/logout_dialog.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/my_row.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/profile_action_dialog.dart';
+import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/profile_page_header.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/register_signature.dart';
 import 'package:festou/src/features/bottomNavBarLocador/bottom_navbar_locador_page.dart';
 import 'package:festou/src/features/loading_indicator.dart';
@@ -178,8 +179,7 @@ class _ProfileState extends ConsumerState<Profile> {
                         child: Text('Erro ao carregar os dados.'));
                   }
                   if (snapshot.hasData && !snapshot.data!.docs[0].exists) {
-                    return const Center(
-                        child: Text('Usuário não encontrado.'));
+                    return const Center(child: Text('Usuário não encontrado.'));
                   }
 
                   final data =
@@ -225,8 +225,7 @@ class _ProfileState extends ConsumerState<Profile> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(22),
-                            border:
-                                Border.all(color: const Color(0xFFE8DFF8)),
+                            border: Border.all(color: const Color(0xFFE8DFF8)),
                             boxShadow: [
                               BoxShadow(
                                 color: accent.withOpacity(0.06),
@@ -290,8 +289,7 @@ class _ProfileState extends ConsumerState<Profile> {
                                     ),
                                     padding: const EdgeInsets.all(3),
                                     child: CircleAvatar(
-                                      backgroundColor:
-                                          const Color(0xFFF3EBFF),
+                                      backgroundColor: const Color(0xFFF3EBFF),
                                       backgroundImage: hasPhoto
                                           ? NetworkImage(
                                               updatedUserModel.avatarUrl)
@@ -351,8 +349,8 @@ class _ProfileState extends ConsumerState<Profile> {
                                 ),
                                 child: Text(
                                   updatedUserModel.locador
-                                      ? 'Conta locador'
-                                      : 'Conta locatário',
+                                      ? 'Locador'
+                                      : 'Locatário',
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
                                     fontWeight: FontWeight.w700,
@@ -377,8 +375,10 @@ class _ProfileState extends ConsumerState<Profile> {
                           text: userModel.locador
                               ? 'Quero deixar de ser um locador'
                               : 'Quero disponibilizar um espaço',
-                          icon1: Image.asset(
-                            'lib/assets/images/icon_disponibilizar.png',
+                          icon1: ProfileMenuIcon(
+                            userModel.locador
+                                ? Icons.swap_horiz_rounded
+                                : Icons.home_work_rounded,
                           ),
                           onTap: () => navigateBasedOnContract(context),
                         ),
@@ -387,8 +387,8 @@ class _ProfileState extends ConsumerState<Profile> {
                         const SizedBox(height: 12),
                         MyRow(
                           text: 'Central de ajuda',
-                          icon1: Image.asset(
-                            'lib/assets/images/icon_atendimento.png',
+                          icon1: const ProfileMenuIcon(
+                            Icons.support_agent_rounded,
                           ),
                           onTap: () => Navigator.push(
                             context,
@@ -402,15 +402,14 @@ class _ProfileState extends ConsumerState<Profile> {
                         const SizedBox(height: 12),
                         MyRow(
                           text: 'Termos de serviço',
-                          icon1: Image.asset(
-                            'lib/assets/images/icon_termos.png',
+                          icon1: const ProfileMenuIcon(
+                            Icons.description_rounded,
                           ),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    const ServiceTermsPage(),
+                                builder: (context) => const ServiceTermsPage(),
                               ),
                             );
                           },
@@ -418,15 +417,14 @@ class _ProfileState extends ConsumerState<Profile> {
                         const SizedBox(height: 12),
                         MyRow(
                           text: 'Política de privacidade',
-                          icon1: Image.asset(
-                            'lib/assets/images/icon_privacidade.png',
+                          icon1: const ProfileMenuIcon(
+                            Icons.privacy_tip_rounded,
                           ),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    const PrivacyPolicyPage(),
+                                builder: (context) => const PrivacyPolicyPage(),
                               ),
                             );
                           },
@@ -436,9 +434,7 @@ class _ProfileState extends ConsumerState<Profile> {
                         const SizedBox(height: 12),
                         MyRow(
                           text: 'Sair do Festou',
-                          icon1: Image.asset(
-                            'lib/assets/images/icon_sair.png',
-                          ),
+                          icon1: const ProfileMenuIcon(Icons.logout_rounded),
                           onTap: () {
                             LogoutDialog.showExitConfirmationDialog(
                                 context, ref);

@@ -877,6 +877,19 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                       ],
                     ),
                   ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F1FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.lock_rounded,
+                      color: _accent,
+                      size: 20,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -892,10 +905,10 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                       _sectionTitle('Login'),
                       const SizedBox(height: 8),
                       PatternedButton(
-                  widget: Image.asset(
-                    'lib/assets/images/icon_password.png',
-                    width: 26,
-                    height: 26,
+                  widget: const Icon(
+                    Icons.lock_rounded,
+                    color: _accent,
+                    size: 20,
                   ),
                   title: 'Senha',
                   textButton: !isUpdatingPassword ? 'Atualizar' : 'Cancelar',
@@ -1260,8 +1273,8 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                     ? PatternedButton(
                         widget: Image.asset(
                           'lib/assets/images/logo_google.png',
-                          width: 26,
-                          height: 26,
+                          width: 18,
+                          height: 18,
                         ),
                         title: 'Google',
                         textButton: 'Desvincular',
@@ -1286,10 +1299,10 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                         (providers.length == 1 &&
                             providers.contains("password"))
                     ? PatternedButton(
-                        widget: Image.asset(
-                          'lib/assets/images/icon_network.png',
-                          width: 26,
-                          height: 26,
+                        widget: const Icon(
+                          Icons.link_rounded,
+                          color: _accent,
+                          size: 20,
                         ),
                         title: 'Nenhuma conta vinculada',
                         onTap: () => vincularContaGoogle(),
@@ -1299,10 +1312,10 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                 _sectionTitle('Conta'),
                 const SizedBox(height: 8),
                 PatternedButton(
-                    widget: Image.asset(
-                      'lib/assets/images/icon_delete_account.png',
-                      width: 26,
-                      height: 26,
+                    widget: const Icon(
+                      Icons.delete_forever_rounded,
+                      color: _accent,
+                      size: 20,
                     ),
                     title: 'Excluir minha conta',
                     textButton: 'Excluir',

@@ -54,11 +54,7 @@ class PatternedButton extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       alignment: Alignment.center,
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: widget,
-                      ),
+                      child: widget,
                     ),
                     const SizedBox(width: 12),
                   ],

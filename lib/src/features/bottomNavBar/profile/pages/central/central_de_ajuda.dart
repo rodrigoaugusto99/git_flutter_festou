@@ -1223,9 +1223,10 @@ class _CentralDeAjudaState extends State<CentralDeAjuda>
                                           borderRadius:
                                               BorderRadius.circular(12),
                                         ),
-                                        padding: const EdgeInsets.all(8),
-                                        child: Image.asset(
-                                          'lib/assets/images/icon-chamado.png',
+                                        child: const Icon(
+                                          Icons.headset_mic_rounded,
+                                          color: _accent,
+                                          size: 20,
                                         ),
                                       ),
                                       const SizedBox(width: 12),
