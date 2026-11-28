@@ -23,6 +23,7 @@ import 'package:festou/src/features/register/user%20infos/user_register_infos_pa
 import 'package:festou/src/features/register/user/user_register_page.dart';
 import 'package:festou/src/features/show%20spaces/all%20space%20mvvm/all_spaces_page.dart';
 import 'package:festou/src/features/show%20spaces/my%20space%20mvvm/my_spaces_page.dart';
+import 'package:festou/src/features/space%20card/widgets/new_card_info.dart';
 import 'package:festou/src/features/splash/splash_page.dart';
 import 'package:festou/src/helpers/constants.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -102,6 +103,13 @@ class MyApp extends StatelessWidget {
             return MaterialPageRoute(
               builder: (context) =>
                   BottomNavBarLocadorPage(initialIndex: initialIndex),
+            );
+          }
+          if (settings.name == '/espaco') {
+            final spaceId = settings.arguments as String? ?? '';
+            if (spaceId.isEmpty) return null;
+            return MaterialPageRoute(
+              builder: (context) => NewCardInfo(spaceId: spaceId),
             );
           }
           return null;

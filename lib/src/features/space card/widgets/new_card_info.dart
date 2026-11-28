@@ -16,6 +16,7 @@ import 'package:festou/src/features/register/host%20feedback/host_feedback_regis
 import 'package:festou/src/features/register/posts/register_post_page.dart';
 import 'package:festou/src/features/space%20card/widgets/calendar_page.dart';
 import 'package:festou/src/features/space%20card/widgets/chat_page.dart';
+import 'package:festou/src/features/space%20card/widgets/share_space_sheet.dart';
 import 'package:festou/src/features/space%20card/widgets/show_new_map.dart';
 import 'package:festou/src/features/space%20card/widgets/show_map.dart';
 import 'package:festou/src/features/register/avaliacoes/avaliacoes_register_page.dart';
@@ -34,7 +35,6 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
-import 'package:social_share/social_share.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -107,22 +107,13 @@ class _NewCardInfoState extends State<NewCardInfo>
     );
   }
 
-  share() {
-    String spaceLink = generateSpaceLink(space!);
-    SocialShare.shareOptions('Confira este espaço: $spaceLink');
-  }
-
-  String generateSpaceLink(SpaceModel space) {
-    // Substitua pelo código do projeto do Firebase
-    String projectId = 'flutterfestou';
-
-    // Use o domínio padrão fornecido pelo Firebase para o ambiente de desenvolvimento
-    String baseUrl = 'https://$projectId.web.app/espaco/';
-
-    // Substitua pelo campo correto do seu modelo
-    String spaceId = space.spaceId.toString();
-
-    return '$baseUrl$spaceId';
+  void share() {
+    if (space == null) return;
+    showShareSpaceSheet(
+      context: context,
+      spaceId: space!.spaceId,
+      spaceTitle: space!.titulo,
+    );
   }
 
   Future<void> checkUserReservation() async {
