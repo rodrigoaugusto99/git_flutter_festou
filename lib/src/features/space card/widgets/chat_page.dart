@@ -90,49 +90,32 @@ class _ChatPageState extends State<ChatPage> {
 
   void copyMessage() {
     if (selectedMessageIds.isNotEmpty) {
-      List<Future<Map<String, dynamic>>> messageFutures = selectedMessageIds
-          .map((messageId) {
-            DocumentReference docRef = chatRoomsCollection
-                .doc(getChatRoomId())
-                .collection('messages')
-                .doc(messageId);
-            return docRef.get().then((DocumentSnapshot doc) async {
-              if (doc.exists) {
-                Map<String, dynamic>? data =
-                    doc.data() as Map<String, dynamic>?;
-                if (data != null) {
-                  String senderID = data['senderID'];
-                  String message = data['message'];
-                  Timestamp timestamp = data['timestamp'];
-                  String formattedDate = formatDate(timestamp.toDate());
-                  String formattedTime = formatTime(timestamp.toDate());
-                  String senderName;
+      final messageFutures = selectedMessageIds.map((messageId) {
+        final docRef = chatRoomsCollection
+            .doc(getChatRoomId())
+            .collection('messages')
+            .doc(messageId);
+        return docRef.get().then((DocumentSnapshot doc) {
+          if (doc.exists) {
+            final data = doc.data() as Map<String, dynamic>?;
+            if (data != null) {
+              return {
+                'message': data['message'] as String? ?? '',
+                'timestamp': data['timestamp'] as Timestamp? ?? Timestamp.now(),
+              };
+            }
+          }
+          return {'message': '', 'timestamp': Timestamp.now()};
+        }).catchError((_) {
+          return {'message': '', 'timestamp': Timestamp.now()};
+        });
+      }).toList();
 
-                  if (senderID == userID) {
-                    senderName = "Você";
-                  } else {
-                    senderName = await getNameById(senderID);
-                  }
-
-                  return {
-                    'formattedMessage':
-                        "$senderName diz em $formattedDate, $formattedTime: $message",
-                    'timestamp': timestamp
-                  };
-                }
-              }
-              return {'formattedMessage': '', 'timestamp': Timestamp.now()};
-            }).catchError((error) {
-              return {'formattedMessage': '', 'timestamp': Timestamp.now()};
-            });
-          })
-          .toList()
-          .cast<Future<Map<String, dynamic>>>();
-
-      Future.wait(messageFutures).then((List<Map<String, dynamic>> messages) {
-        messages.sort((a, b) => a['timestamp'].compareTo(b['timestamp']));
-        String combinedMessage =
-            messages.map((message) => message['formattedMessage']).join('\n');
+      Future.wait(messageFutures).then((messages) {
+        messages.sort((a, b) =>
+            (a['timestamp'] as Timestamp).compareTo(b['timestamp'] as Timestamp));
+        final combinedMessage =
+            messages.map((message) => message['message']).join('\n');
         Clipboard.setData(ClipboardData(text: combinedMessage));
         deselectAllMessages();
         Messages.showSuccess2(
@@ -140,14 +123,6 @@ class _ChatPageState extends State<ChatPage> {
             context);
       });
     }
-  }
-
-  String formatDate(DateTime date) {
-    return "${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}";
-  }
-
-  String formatTime(DateTime date) {
-    return "${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}h";
   }
 
   Future<bool?> _confirmDialog({
