@@ -2,7 +2,6 @@ import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/reservas%20e%20avalia%C3%A7%C3%B5es/minhas%20reservas/cancel_reservation_dialog.dart';
-import 'package:festou/src/features/bottomNavBar/profile/pages/reservas%20e%20avalia%C3%A7%C3%B5es/minhas%20reservas/minhas_reservas_widget.dart';
 import 'package:festou/src/features/loading_indicator.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/new_space_register.dart';
 import 'package:flutter/material.dart';
@@ -57,20 +56,16 @@ class _CalendarioState extends State<Calendario> {
     isLoading = false;
   }
 
-  void fetchReservasDoEspaco(String spaceId) async {
+  void fetchReservasDoEspaco(String spaceId) {
     if (minhasReservas == null) {
       return;
     }
-    isLoading = true;
     selectedSpaceReservations = minhasReservas!
         .where((r) => r.spaceId == spaceId)
         .toList()
       ..sort((a, b) => a.selectedDate.compareTo(b.selectedDate));
-    if (selectedSpaceReservations == null) {
-      log('selectedSpaceReservations null');
-      return;
-    }
-    isLoading = false;
+    minhasReservasProximas =
+        getNearbyReservations(selectedSpaceReservations!);
     mountedSetState();
   }
 
@@ -107,7 +102,6 @@ class _CalendarioState extends State<Calendario> {
       final user = await getUserById(reserva.clientId);
       reserva.user = user;
     }
-    minhasReservasProximas = getNearbyReservations(minhasReservas!);
   }
 
   List<ReservationModel> getNearbyReservations(
@@ -298,7 +292,8 @@ class _CalendarioState extends State<Calendario> {
                                 ],
                                 const SizedBox(height: 12),
                                 CalendarioExpansioWidget(
-                                  minhasReservas: minhasReservasProximas!,
+                                  minhasReservas:
+                                      minhasReservasProximas ?? const [],
                                   title: 'Próximas reservas',
                                   isNear: true,
                                 ),
@@ -574,145 +569,14 @@ class CalendarioExpansioWidget extends StatefulWidget {
 }
 
 class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
-  late List<SpaceWithReservation> reservationSpaces;
-
-  String formatTime(int hour) {
-    String hourStr = hour.toString().padLeft(2, '0');
-    return '$hourStr:00h';
-  }
-
-  String formatDateTimestamp(Timestamp timestamp) {
-    DateTime date = timestamp.toDate();
-    DateFormat formatter = DateFormat("d 'de' MMM yyyy", 'pt_BR');
-    return formatter.format(date);
-  }
-
-  String? formatTimestamp(Timestamp? timestamp) {
-    if (timestamp == null) return null;
-    DateTime date = timestamp.toDate();
-    DateFormat formatter = DateFormat('d \'de\' MMMM \'de\' yyyy', 'pt_BR');
-    return formatter.format(date);
-  }
-
-  void showCancellationReasonDialog(BuildContext context, String reason) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding:
-                const EdgeInsets.symmetric(vertical: 24.0, horizontal: 20.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Lottie.asset(
-                  'lib/assets/animations/info.json',
-                  width: 100,
-                  height: 100,
-                  repeat: false,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Motivo do cancelamento',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1C1426),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  reason.isNotEmpty
-                      ? reason
-                      : 'Nenhum motivo foi fornecido para este cancelamento.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF8A8096),
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
-                      ),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => Navigator.of(context).pop(),
-                        borderRadius: BorderRadius.circular(14),
-                        child: const Center(
-                          child: Text(
-                            'Fechar',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  bool isDateInFuture(Timestamp timestamp) {
-    DateTime date = timestamp.toDate();
-    DateTime now = DateTime.now();
-    return date.isAfter(now);
-  }
-
-  Future<void> getMyReservations() async {
-    final reservas = await ReservaService().getReservationsByClientId();
-
-    List<SpaceWithReservation> updatedReservationSpaces = [];
-
-    for (final reserva in reservas) {
-      final space = await SpaceService().getSpaceById(reserva.spaceId);
-      if (space == null) continue;
-
-      updatedReservationSpaces
-          .add(SpaceWithReservation(space: space, reserva: reserva));
-    }
-
-    setState(() {
-      reservationSpaces = updatedReservationSpaces;
-    });
-  }
-
   Future<void> cancelReservation(
       ReservationModel reserva, String reason) async {
     try {
-      // Atualiza a reserva para refletir o cancelamento
       if (!mounted) return;
       setState(() {
         reserva.canceledAt = Timestamp.now();
         reserva.reason = reason;
       });
-
       Messages.showSuccess('Reserva cancelada com sucesso!', context);
     } catch (e) {
       Messages.showError('Erro ao cancelar reserva: $e', context);
@@ -741,7 +605,8 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
           child: ExpansionTile(
             collapsedBackgroundColor: Colors.white,
             backgroundColor: Colors.white,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            tilePadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             iconColor: const Color(0xFF7C3AED),
             collapsedIconColor: const Color(0xFF8A8096),
@@ -755,11 +620,12 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
                     color: const Color(0xFFF3EBFF),
                   ),
                   alignment: Alignment.center,
-                  child: Image.asset(
+                  child: Icon(
                     widget.isNear
-                        ? 'lib/assets/images/icon_calendario_hora.png'
-                        : 'lib/assets/images/icon_calendar.png',
-                    height: 20,
+                        ? Icons.schedule_rounded
+                        : Icons.calendar_month_rounded,
+                    size: 20,
+                    color: const Color(0xFF7C3AED),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -796,380 +662,452 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
                       ),
                     ),
                   ]
-                : widget.minhasReservas.map((reserva) {
-                      bool eventInFuture =
-                          isDateInFuture(reserva.selectedFinalDate);
-                      final user = reserva.user;
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            margin: const EdgeInsets.symmetric(
-                                vertical: 8, horizontal: 2),
-                            decoration: BoxDecoration(
-                              color: eventInFuture && reserva.canceledAt == null
-                                  ? Colors.white
-                                  : const Color(0xFFF0ECF5),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: const Color(0xFFE8DFF8),
+                : widget.minhasReservas
+                    .map(
+                      (reserva) => Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: _LocadorReservaCard(
+                          reserva: reserva,
+                          onCancel: () async {
+                            final reason = await showDialog<String?>(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (context) => CancelReservationDialog(
+                                reservation: reserva,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color:
-                                      const Color(0xFF6100FF).withOpacity(0.05),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    formatTimestamp(reserva.selectedFinalDate)!,
-                                    style: const TextStyle(
-                                      fontFamily: 'Inter',
-                                      color: Color(0xFF6100FF),
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Image.asset(
-                                          'lib/assets/images/background_confete.png'),
-                                      if (reserva.canceledAt != null)
-                                        Image.asset(
-                                          'lib/assets/images/imagem_cancelado.png',
-                                          height:
-                                              getResponsiveWidth(context, 115),
-                                        ),
-                                      if (reserva.canceledAt == null)
-                                        Image.asset(
-                                          'lib/assets/images/imagem_confirmado.png',
-                                          height:
-                                              getResponsiveWidth(context, 90),
-                                        ),
-                                      decContainer(
-                                        topPadding: 10,
-                                        bottomPadding: 16,
-                                        leftPadding: 10,
-                                        rightPadding: 10,
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                if (user != null &&
-                                                    user.avatarUrl != '')
-                                                  CircleAvatar(
-                                                    backgroundImage:
-                                                        Image.network(
-                                                      user.avatarUrl,
-                                                      fit: BoxFit.cover,
-                                                    ).image,
-                                                    radius: 20,
-                                                  ),
-                                                if (user != null &&
-                                                    user.avatarUrl.isEmpty)
-                                                  CircleAvatar(
-                                                    radius: 20,
-                                                    child: user.name.isNotEmpty
-                                                        ? Text(
-                                                            user.name[0]
-                                                                .toUpperCase(),
-                                                            style:
-                                                                const TextStyle(
-                                                                    fontSize:
-                                                                        25),
-                                                          )
-                                                        : const Icon(
-                                                            Icons.person,
-                                                            size: 40,
-                                                          ),
-                                                  ),
-                                                const SizedBox(
-                                                  width: 5,
-                                                ),
-                                                Text(
-                                                  user != null
-                                                      ? (user.name.length > 28
-                                                          ? '${user.name.substring(0, 28)}...'
-                                                          : user.name)
-                                                      : '',
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                                const Spacer(),
-                                                if (reserva.canceledAt !=
-                                                    null) ...[
-                                                  GestureDetector(
-                                                    onTap: () =>
-                                                        showCancellationReasonDialog(
-                                                            context,
-                                                            reserva.reason!),
-                                                    child: const Icon(
-                                                      Icons.info,
-                                                      size: 34,
-                                                      color: Color.fromARGB(
-                                                          255, 43, 128, 255),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(
-                                                    width: 7,
-                                                  ),
-                                                ],
-                                                decContainer(
-                                                  onTap: eventInFuture &&
-                                                          reserva.canceledAt ==
-                                                              null
-                                                      ? () {
-                                                          Navigator.push(
-                                                            context,
-                                                            MaterialPageRoute(
-                                                              builder:
-                                                                  (context) =>
-                                                                      ChatPage(
-                                                                receiverID: reserva
-                                                                    .locadorId,
-                                                              ),
-                                                            ),
-                                                          );
-                                                        }
-                                                      : null,
-                                                  allPadding: 4,
-                                                  radius: 100,
-                                                  color: eventInFuture &&
-                                                          reserva.canceledAt ==
-                                                              null
-                                                      ? const Color(0xff4300B1)
-                                                      : Colors.grey[600],
-                                                  child: Icon(
-                                                    Icons.chat_bubble,
-                                                    size: 20,
-                                                    color: eventInFuture &&
-                                                            reserva.canceledAt ==
-                                                                null
-                                                        ? const Color(
-                                                            0XFFFFFFFF)
-                                                        : const Color(
-                                                            0xffD4D4D4),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(
-                                              height: 9,
-                                            ),
-                                            Text.rich(
-                                              TextSpan(
-                                                text:
-                                                    'O evento ${reserva.canceledAt == null ? (eventInFuture ? "acontecerá" : "aconteceu") : "aconteceria"} em:',
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                ),
-                                                children: [
-                                                  TextSpan(
-                                                    text: formatDateTimestamp(
-                                                        reserva
-                                                            .selectedFinalDate),
-                                                    style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.bold),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                              height: 4,
-                                            ),
-                                            Row(
-                                              children: [
-                                                Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    const Text(
-                                                      'Início às ',
-                                                      style: TextStyle(
-                                                        fontSize: 11,
-                                                      ),
-                                                    ),
-                                                    Text.rich(
-                                                      TextSpan(
-                                                        text: formatTime(reserva
-                                                            .checkInTime),
-                                                        style: const TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .bold),
-                                                        children: [
-                                                          const TextSpan(
-                                                              text: ' do dia '),
-                                                          TextSpan(
-                                                            text: formatDateTimestamp(
-                                                                reserva
-                                                                    .selectedDate),
-                                                            style: const TextStyle(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold),
-                                                          ),
-                                                          const TextSpan(
-                                                              text: '.'),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    const Text(
-                                                      'Término às ',
-                                                      style: TextStyle(
-                                                        fontSize: 11,
-                                                      ),
-                                                    ),
-                                                    Text.rich(
-                                                      TextSpan(
-                                                        text: formatTime(reserva
-                                                            .checkOutTime),
-                                                        style: const TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .bold),
-                                                        children: [
-                                                          const TextSpan(
-                                                              text: ' do dia '),
-                                                          TextSpan(
-                                                            text: formatDateTimestamp(
-                                                                reserva
-                                                                    .selectedFinalDate),
-                                                            style: const TextStyle(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold),
-                                                          ),
-                                                          const TextSpan(
-                                                              text: '.'),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                                const Spacer(),
-                                              ],
-                                            )
-                                          ],
-                                        ),
-                                      ),
-                                      Positioned(
-                                        right: 0,
-                                        bottom: 0,
-                                        child: Column(
-                                          children: [
-                                            if (eventInFuture &&
-                                                reserva.canceledAt == null)
-                                              decContainer(
-                                                onTap: eventInFuture &&
-                                                        reserva.canceledAt ==
-                                                            null
-                                                    ? () async {
-                                                        final reason =
-                                                            await showDialog<
-                                                                String?>(
-                                                          context: context,
-                                                          barrierDismissible:
-                                                              false, // Impede que o usuário feche sem escolher
-                                                          builder: (context) =>
-                                                              CancelReservationDialog(
-                                                            reservation:
-                                                                reserva,
-                                                          ),
-                                                        );
-
-                                                        if (reason != null) {
-                                                          await cancelReservation(
-                                                              reserva, reason);
-                                                        }
-                                                      }
-                                                    : null,
-                                                topPadding: 8,
-                                                bottomPadding: 8,
-                                                leftPadding: 16,
-                                                rightPadding: 16,
-                                                color: Colors.red,
-                                                radius: 50,
-                                                child: const Text(
-                                                  'Cancelar',
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 11,
-                                                  ),
-                                                ),
-                                              ),
-                                            const SizedBox(
-                                              height: 4,
-                                            ),
-                                            decContainer(
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                    builder: (context) =>
-                                                        ContratoAssinadoPage(
-                                                      summaryData: null,
-                                                      cupomModel: null,
-                                                      html:
-                                                          reserva.contratoHtml,
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                              topPadding: 8,
-                                              bottomPadding: 8,
-                                              leftPadding: 16,
-                                              rightPadding: 16,
-                                              gradient: const LinearGradient(
-                                                colors: [
-                                                  Color(0xff9747FF),
-                                                  Color(0xff4300B1),
-                                                ],
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                              ),
-                                              radius: 50,
-                                              child: const Text(
-                                                'Contrato',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 11,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }).toList(),
+                            );
+                            if (reason != null) {
+                              await cancelReservation(reserva, reason);
+                            }
+                          },
+                        ),
+                      ),
+                    )
+                    .toList(),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LocadorReservaCard extends StatelessWidget {
+  final ReservationModel reserva;
+  final VoidCallback onCancel;
+
+  const _LocadorReservaCard({
+    required this.reserva,
+    required this.onCancel,
+  });
+
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
+  bool get _isCanceled => reserva.canceledAt != null;
+  bool get _isFuture => reserva.selectedFinalDate.toDate().isAfter(DateTime.now());
+  bool get _canAct => _isFuture && !_isCanceled;
+
+  String get _statusLabel {
+    if (_isCanceled) return 'Cancelada';
+    if (_isFuture) return 'Confirmada';
+    return 'Encerrada';
+  }
+
+  Color get _statusFg {
+    if (_isCanceled) return const Color(0xFFFF4D6D);
+    if (_isFuture) return _accent;
+    return _muted;
+  }
+
+  Color get _statusBg {
+    if (_isCanceled) return const Color(0xFFFFE8EC);
+    if (_isFuture) return const Color(0xFFF3EBFF);
+    return const Color(0xFFF0ECF5);
+  }
+
+  String _formatDate(Timestamp timestamp) {
+    return DateFormat("d 'de' MMM yyyy", 'pt_BR').format(timestamp.toDate());
+  }
+
+  String _formatHour(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+
+  void _showCancellationReason(BuildContext context, String reason) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Lottie.asset(
+                  'lib/assets/animations/info.json',
+                  width: 90,
+                  height: 90,
+                  repeat: false,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Motivo do cancelamento',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  reason.isNotEmpty
+                      ? reason
+                      : 'Nenhum motivo foi fornecido para este cancelamento.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: _muted,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                      ),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(14),
+                        child: const Center(
+                          child: Text(
+                            'Fechar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _iconAction({
+    required IconData icon,
+    required VoidCallback? onTap,
+    Color? color,
+  }) {
+    final enabled = onTap != null;
+    final fg = color ?? _accent;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Ink(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: enabled ? Colors.white : const Color(0xFFF3F1F5),
+            border: Border.all(
+              color: enabled ? const Color(0xFFE0D0FF) : const Color(0xFFE8E4EE),
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: enabled ? fg : const Color(0xFFB5A9C5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: _accent),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: _muted,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = reserva.user;
+    final name = user?.name ?? 'Locatário';
+    final displayName =
+        name.length > 26 ? '${name.substring(0, 26)}...' : name;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _isCanceled || !_isFuture
+            ? const Color(0xFFF8F5FB)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE8DFF8)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6100FF).withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: _statusBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  _statusLabel,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: _statusFg,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (_isCanceled)
+                _iconAction(
+                  icon: Icons.info_outline_rounded,
+                  onTap: () => _showCancellationReason(
+                    context,
+                    reserva.reason ?? '',
+                  ),
+                ),
+              if (_isCanceled) const SizedBox(width: 8),
+              _iconAction(
+                icon: Icons.chat_bubble_rounded,
+                onTap: _canAct
+                    ? () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChatPage(
+                              receiverID: reserva.clientId,
+                            ),
+                          ),
+                        );
+                      }
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: const Color(0xFFF3EBFF),
+                backgroundImage: user != null && user.avatarUrl.isNotEmpty
+                    ? NetworkImage(user.avatarUrl)
+                    : null,
+                child: user == null || user.avatarUrl.isEmpty
+                    ? Text(
+                        name.isNotEmpty ? name[0].toUpperCase() : '?',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w700,
+                          color: _accent,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Locatário',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: _muted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: const Color(0xFFE8DFF8)),
+          const SizedBox(height: 12),
+          _infoRow(
+            icon: Icons.event_rounded,
+            label: 'Data',
+            value: _formatDate(reserva.selectedDate),
+          ),
+          const SizedBox(height: 8),
+          _infoRow(
+            icon: Icons.schedule_rounded,
+            label: 'Horário',
+            value:
+                '${_formatHour(reserva.checkInTime)} → ${_formatHour(reserva.checkOutTime)}',
+          ),
+          if (reserva.selectedDate.toDate().day !=
+              reserva.selectedFinalDate.toDate().day) ...[
+            const SizedBox(height: 8),
+            _infoRow(
+              icon: Icons.event_available_rounded,
+              label: 'Término',
+              value: _formatDate(reserva.selectedFinalDate),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ContratoAssinadoPage(
+                            summaryData: null,
+                            cupomModel: null,
+                            html: reserva.contratoHtml,
+                          ),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Ink(
+                      height: 42,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'Contrato',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (_canAct) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onCancel,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Ink(
+                        height: 42,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: const Color(0xFFFFE8EC),
+                          border: Border.all(
+                            color: const Color(0xFFFFB3C0),
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Cancelar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFFF4D6D),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

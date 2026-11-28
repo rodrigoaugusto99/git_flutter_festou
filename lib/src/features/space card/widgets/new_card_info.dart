@@ -2168,268 +2168,155 @@ class _NewCardInfoState extends State<NewCardInfo>
                   ),
                 ],
               ),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-                child: widget.isLocadorFlow
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: widget.isLocadorFlow
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            children: [
-                              GestureDetector(
-                                onTap: () async {
-                                  if (!isEditing) {
-                                    showDialog(
-                                      context: context,
-                                      builder: (BuildContext contextPopup) {
-                                        return AlertDialog(
-                                          content: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.center,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Lottie.asset(
-                                                'lib/assets/animations/warning.json',
-                                                width: 80,
-                                                height: 80,
-                                                repeat: false,
-                                              ),
-                                              const SizedBox(height: 16),
-                                              const Text(
-                                                'Exclusão do espaço',
-                                                style: TextStyle(
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.black87,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 12),
-                                              const Text(
-                                                'Tem certeza que deseja excluir o espaço?',
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: Colors.black54,
-                                                  height: 1.5,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 30),
-                                              Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: ElevatedButton(
-                                                      onPressed: () {
-                                                        Navigator.of(context)
-                                                            .pop(false);
-                                                      },
-                                                      style: ElevatedButton
-                                                          .styleFrom(
-                                                        backgroundColor:
-                                                            Colors.grey[300],
-                                                        foregroundColor:
-                                                            Colors.black,
-                                                        shape:
-                                                            RoundedRectangleBorder(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(8),
-                                                        ),
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                                vertical: 12),
-                                                      ),
-                                                      child: const Text(
-                                                        'Cancelar',
-                                                        style: TextStyle(
-                                                          fontSize: 14,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 12),
-                                                  Expanded(
-                                                    child: ElevatedButton(
-                                                      onPressed: () {
-                                                        excluirEspaco(context,
-                                                            contextPopup);
-                                                      },
-                                                      style: ElevatedButton
-                                                          .styleFrom(
-                                                        backgroundColor:
-                                                            Colors.deepPurple,
-                                                        foregroundColor:
-                                                            Colors.white,
-                                                        shape:
-                                                            RoundedRectangleBorder(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(8),
-                                                        ),
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                                vertical: 12),
-                                                      ),
-                                                      child: const Text(
-                                                        'Sim, excluir',
-                                                        style: TextStyle(
-                                                          fontSize: 14,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    );
-                                  } else {
-                                    toggleEditing(isSaved: false);
-                                    setState(() {
-                                      precoEC.text = space!.preco;
-                                      visaoGeralEC.text = space!.descricao;
-                                      cepEC.text = space!.cep;
-                                      ruaEC.text = space!.logradouro;
-                                      numeroEC.text = space!.numero;
-                                      bairroEC.text = space!.bairro;
-                                      cidadeEC.text = space!.cidade;
-                                      estadoEC.text = space!.estado;
-                                      selectedServices = space!.selectedServices
-                                          as List<String>;
-                                    });
-                                  }
-                                  //pode deletar
-                                },
-                                child: Container(
-                                  width: 80,
-                                  height: 32,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: isEditing
-                                        ? const LinearGradient(
-                                            colors: [
-                                              Color(0xff9747FF),
-                                              Color(0xff4300B1),
-                                            ],
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                          )
-                                        : const LinearGradient(
-                                            colors: [
-                                              Color.fromARGB(255, 255, 0, 0),
-                                              Color.fromARGB(255, 255, 0, 0),
-                                            ],
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                          ),
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                  child: isEditing
-                                      ? const Text(
-                                          'Cancelar',
-                                          style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500),
-                                          textAlign: TextAlign.center,
-                                        )
-                                      : const Text(
-                                          'Excluir',
-                                          style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              GestureDetector(
-                                onTap: toggleEditing,
-                                child: Container(
-                                  width: 80,
-                                  height: 32,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xff9747FF),
-                                        Color(0xff4300B1),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
+                          if (!isEditing) ...[
+                            _LocadorActionButton(
+                              label: 'Editar anúncio',
+                              icon: Icons.edit_rounded,
+                              variant: _LocadorActionVariant.primary,
+                              onTap: toggleEditing,
+                            ),
+                            const SizedBox(height: 10),
+                            _LocadorActionButton(
+                              label: 'Indisponibilizar horário',
+                              icon: Icons.event_busy_rounded,
+                              variant: _LocadorActionVariant.secondary,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => CalendarPage(
+                                      space: space!,
+                                      isIndisponibilizar: true,
                                     ),
-                                    borderRadius: BorderRadius.circular(24),
                                   ),
-                                  child: Text(
-                                    isEditing ? 'Salvar' : 'Editar',
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: GestureDetector(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => CalendarPage(
-                                          space: space!,
-                                          isIndisponibilizar: true,
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 4),
+                            _LocadorActionButton(
+                              label: 'Excluir espaço',
+                              icon: Icons.delete_outline_rounded,
+                              variant: _LocadorActionVariant.danger,
+                              onTap: () {
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (BuildContext contextPopup) {
+                                    return Dialog(
+                                      backgroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(22),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            20, 18, 20, 18),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Lottie.asset(
+                                              'lib/assets/animations/warning.json',
+                                              width: 80,
+                                              height: 80,
+                                              repeat: false,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            const Text(
+                                              'Excluir espaço',
+                                              style: TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF1C1426),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            const Text(
+                                              'Tem certeza que deseja excluir este espaço? Essa ação não pode ser desfeita.',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500,
+                                                color: Color(0xFF8A8096),
+                                                height: 1.45,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 20),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: _LocadorActionButton(
+                                                    label: 'Cancelar',
+                                                    variant: _LocadorActionVariant
+                                                        .secondary,
+                                                    compact: true,
+                                                    onTap: () =>
+                                                        Navigator.of(context)
+                                                            .pop(false),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: _LocadorActionButton(
+                                                    label: 'Sim, excluir',
+                                                    variant:
+                                                        _LocadorActionVariant
+                                                            .dangerFilled,
+                                                    compact: true,
+                                                    onTap: () {
+                                                      excluirEspaco(
+                                                          context, contextPopup);
+                                                    },
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     );
                                   },
-                                  child: Container(
-                                    width: 170,
-                                    height: 32,
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xff9747FF),
-                                          Color(0xff4300B1),
-                                        ],
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                      ),
-                                      borderRadius: BorderRadius.circular(24),
-                                    ),
-                                    child: const Text(
-                                      'Indisponibilizar horário',
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                                );
+                              },
+                            ),
+                          ] else ...[
+                            _LocadorActionButton(
+                              label: 'Salvar alterações',
+                              icon: Icons.check_rounded,
+                              variant: _LocadorActionVariant.primary,
+                              onTap: toggleEditing,
+                            ),
+                            const SizedBox(height: 10),
+                            _LocadorActionButton(
+                              label: 'Cancelar edição',
+                              icon: Icons.close_rounded,
+                              variant: _LocadorActionVariant.secondary,
+                              onTap: () {
+                                toggleEditing(isSaved: false);
+                                setState(() {
+                                  precoEC.text = space!.preco;
+                                  visaoGeralEC.text = space!.descricao;
+                                  cepEC.text = space!.cep;
+                                  ruaEC.text = space!.logradouro;
+                                  numeroEC.text = space!.numero;
+                                  bairroEC.text = space!.bairro;
+                                  cidadeEC.text = space!.cidade;
+                                  estadoEC.text = space!.estado;
+                                  selectedServices =
+                                      space!.selectedServices as List<String>;
+                                });
+                              },
+                            ),
+                          ],
                         ],
                       )
                     : isMySpace
@@ -2483,9 +2370,105 @@ class _NewCardInfoState extends State<NewCardInfo>
                               ),
                             ),
                           ),
+                ),
               ),
             ),
           );
+  }
+}
+
+enum _LocadorActionVariant { primary, secondary, danger, dangerFilled }
+
+class _LocadorActionButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+  final _LocadorActionVariant variant;
+  final bool compact;
+
+  const _LocadorActionButton({
+    required this.label,
+    required this.onTap,
+    required this.variant,
+    this.icon,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final height = compact ? 46.0 : 50.0;
+    final isPrimary = variant == _LocadorActionVariant.primary;
+    final isDanger = variant == _LocadorActionVariant.danger;
+    final isDangerFilled = variant == _LocadorActionVariant.dangerFilled;
+
+    Color foreground;
+    BoxDecoration decoration;
+
+    if (isPrimary) {
+      foreground = Colors.white;
+      decoration = BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6100FF).withOpacity(0.22),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      );
+    } else if (isDangerFilled) {
+      foreground = Colors.white;
+      decoration = BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFFFF4D6D),
+      );
+    } else if (isDanger) {
+      foreground = const Color(0xFFFF4D6D);
+      decoration = BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: Colors.transparent,
+      );
+    } else {
+      foreground = const Color(0xFF7C3AED);
+      decoration = BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE0D0FF)),
+      );
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          height: height,
+          decoration: decoration,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: compact ? 13 : 14,
+                  fontWeight: FontWeight.w700,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

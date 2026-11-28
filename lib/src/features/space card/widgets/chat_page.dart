@@ -7,6 +7,7 @@ import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/space%20card/widgets/expandable_message.dart';
 import 'package:festou/src/services/chat_services.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+import 'package:intl/intl.dart';
 
 class ChatPage extends StatefulWidget {
   final String receiverID;
@@ -657,7 +658,15 @@ class _ChatPageState extends State<ChatPage> {
                       itemBuilder: (context, index) {
                         DocumentSnapshot? nextDoc =
                             index > 0 ? filteredDocs[index - 1] : null;
-                        return _buildMessageItem(filteredDocs[index], nextDoc);
+                        DocumentSnapshot? previousDoc =
+                            index < filteredDocs.length - 1
+                                ? filteredDocs[index + 1]
+                                : null;
+                        return _buildMessageItem(
+                          filteredDocs[index],
+                          nextDoc,
+                          previousDoc,
+                        );
                       },
                     );
                   },
@@ -671,9 +680,15 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  Widget _buildMessageItem(DocumentSnapshot doc, DocumentSnapshot? nextDoc) {
+  Widget _buildMessageItem(
+    DocumentSnapshot doc,
+    DocumentSnapshot? nextDoc,
+    DocumentSnapshot? previousDoc,
+  ) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
     Map<String, dynamic>? nextData = nextDoc?.data() as Map<String, dynamic>?;
+    Map<String, dynamic>? previousData =
+        previousDoc?.data() as Map<String, dynamic>?;
 
     final user = FirebaseAuth.instance.currentUser!;
     bool isCurrentUser = data['senderID'] == user.uid;
@@ -685,7 +700,7 @@ class _ChatPageState extends State<ChatPage> {
 
     double marginBottom = isSameUserAsNext ? 2 : 16;
 
-    Timestamp? timestamp;
+    Timestamp timestamp;
     if (data.containsKey('timestamp') && data['timestamp'] != null) {
       timestamp = data['timestamp'] as Timestamp;
     } else {
@@ -693,29 +708,74 @@ class _ChatPageState extends State<ChatPage> {
     }
     bool isSeen = data['isSeen'] ?? false;
 
-    return GestureDetector(
-      onLongPress: () {
-        if (!onLongPressSelection) {
-          selectMessage(messageId);
-          onLongPressSelection = true;
-        }
-      },
-      onTap: () {
-        if (onLongPressSelection) {
-          selectMessage(messageId);
-        }
-      },
-      child: Container(
-        margin: EdgeInsets.only(bottom: marginBottom),
-        child: ExpandableMessage(
-          message: data['message'],
-          isCurrentUser: isCurrentUser,
-          isSelected: isSelected,
-          timestamp: formatTimestamp(timestamp),
-          isSeen: isSeen,
+    final messageDate = timestamp.toDate();
+    final showDateTag = previousData == null ||
+        !_isSameCalendarDay(
+          messageDate,
+          (previousData['timestamp'] as Timestamp? ?? Timestamp.now()).toDate(),
+        );
+
+    return Column(
+      children: [
+        if (showDateTag) _ChatDayTag(label: _chatDayLabel(messageDate)),
+        GestureDetector(
+          onLongPress: () {
+            if (!onLongPressSelection) {
+              selectMessage(messageId);
+              onLongPressSelection = true;
+            }
+          },
+          onTap: () {
+            if (onLongPressSelection) {
+              selectMessage(messageId);
+            }
+          },
+          child: Container(
+            margin: EdgeInsets.only(bottom: marginBottom),
+            child: ExpandableMessage(
+              message: data['message'],
+              isCurrentUser: isCurrentUser,
+              isSelected: isSelected,
+              timestamp: formatTimestamp(timestamp),
+              isSeen: isSeen,
+            ),
+          ),
         ),
-      ),
+      ],
     );
+  }
+
+  bool _isSameCalendarDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  DateTime _startOfCurrentWeek(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final daysFromSunday = today.weekday % 7;
+    return today.subtract(Duration(days: daysFromSunday));
+  }
+
+  bool _isInCurrentWeek(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    final start = _startOfCurrentWeek(DateTime.now());
+    final end = start.add(const Duration(days: 6));
+    return !day.isBefore(start) && !day.isAfter(end);
+  }
+
+  String _chatDayLabel(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+
+    if (day == today) return 'Hoje';
+    if (day == yesterday) return 'Ontem';
+
+    if (_isInCurrentWeek(date)) {
+      final weekday = DateFormat('EEEE', 'pt_BR').format(date);
+      return weekday[0].toUpperCase() + weekday.substring(1);
+    }
+    return DateFormat("d 'de' MMM yyyy", 'pt_BR').format(date);
   }
 
   String formatTimestamp(Timestamp timestamp) {
@@ -902,6 +962,38 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ChatDayTag extends StatelessWidget {
+  final String label;
+
+  const _ChatDayTag({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3F0F6),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: const Color(0xFFE6E1EC)),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+              color: Color(0xFF8A8096),
+            ),
+          ),
+        ),
       ),
     );
   }
