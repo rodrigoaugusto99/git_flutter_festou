@@ -5,8 +5,8 @@ import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:festou/src/core/providers/application_providers.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
+import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/logout_dialog.dart';
 import 'package:festou/src/features/login/login_page.dart';
-import 'package:lottie/lottie.dart';
 
 class PrivacyPolicyPage extends ConsumerStatefulWidget {
   final bool duringLogin;
@@ -18,6 +18,11 @@ class PrivacyPolicyPage extends ConsumerStatefulWidget {
 }
 
 class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
+  static const _bg = Color(0xFFFAF7FC);
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   final String privacyPolicyHtml = '''
   <h1>Política de Privacidade do Festou</h1>
   <p>A presente Política de Privacidade contém informações sobre a coleta, uso, armazenamento, tratamento e proteção dos dados pessoais dos usuários e/ou visitantes do Festou, com a finalidade de demonstrar absoluta transparência quanto ao assunto e esclarecer a todos os interessados sobre os tipos de dados que são coletados, os motivos da coleta e a forma como os usuários podem gerenciar ou excluir suas informações pessoais.</p>
@@ -74,108 +79,6 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
     }
   }
 
-  Future<bool?> showLogoutPrivacyPolicyDialog(
-      BuildContext context, WidgetRef ref) async {
-    return await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
-          ),
-          child: Padding(
-            padding:
-                const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Lottie.asset(
-                  'lib/assets/animations/warning.json',
-                  width: 80,
-                  height: 80,
-                  repeat: false,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Sair do Festou',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Desmarcar essa opção resultará no seu logout. Deseja continuar?',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black54,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 30),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop(false);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey[300],
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        child: const Text(
-                          'Cancelar',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop(true);
-                          ref.invalidate(userFirestoreRepositoryProvider);
-                          ref.invalidate(userAuthRepositoryProvider);
-                          ref.read(logoutProvider.future);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepPurple,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        child: const Text(
-                          'Confirmar',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   void _updatePrivacyPolicyAcceptance(BuildContext context) async {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser != null) {
@@ -199,8 +102,13 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
             Messages.showError('Erro ao salvar, tente novamente: $e', context);
           }
         } else {
-          bool? confirmLogout =
-              await showLogoutPrivacyPolicyDialog(context, ref);
+          bool? confirmLogout = await LogoutDialog.show(
+            context: context,
+            ref: ref,
+            triggerLogoutOnConfirm: true,
+            message:
+                'Desmarcar essa opção resultará no seu logout. Deseja continuar?',
+          );
 
           if (confirmLogout == true) {
             await userDocRef.set(
@@ -216,162 +124,278 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    double paddingBottom = widget.duringLogin ? 10 : 20;
-    return Scaffold(
-      appBar: AppBar(
-        leading: !widget.duringLogin
-            ? Padding(
-                padding: const EdgeInsets.only(left: 18.0),
-                child: Container(
+  Map<String, Style> get _htmlStyles => {
+        'body': Style(
+          fontFamily: 'Inter',
+          fontSize: FontSize(13.0),
+          color: _ink,
+          margin: Margins.zero,
+          padding: HtmlPaddings.zero,
+        ),
+        'p': Style(
+          fontFamily: 'Inter',
+          fontSize: FontSize(13.0),
+          color: _ink,
+          lineHeight: const LineHeight(1.45),
+          margin: Margins.only(bottom: 10),
+        ),
+        'h1': Style(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w700,
+          fontSize: FontSize(18.0),
+          color: _ink,
+          margin: Margins.only(bottom: 10, top: 4),
+        ),
+        'h2': Style(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w700,
+          fontSize: FontSize(15.0),
+          color: _accent,
+          margin: Margins.only(bottom: 8, top: 12),
+        ),
+      };
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Row(
+        children: [
+          if (!widget.duringLogin)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => Navigator.of(context).pop(),
+                child: Ink(
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
                     color: Colors.white,
-                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFE8DFF8)),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.grey.withOpacity(0.5),
-                        spreadRadius: 2,
-                        blurRadius: 5,
-                        offset: const Offset(0, 2),
+                        color: _accent.withOpacity(0.07),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.black,
-                    ),
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: _ink,
+                    size: 22,
                   ),
                 ),
-              )
-            : Container(),
-        centerTitle: true,
-        title: const Text(
-          'Política de privacidade',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
-        elevation: 0,
-        backgroundColor: Colors.white,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Html(
-              data: privacyPolicyHtml,
-              style: {
-                "h1": Style(
-                  fontSize: FontSize.xLarge,
-                  fontWeight: FontWeight.bold,
-                ),
-                "h2": Style(
-                  fontSize: FontSize.large,
-                  fontWeight: FontWeight.bold,
-                ),
-                "p": Style(
-                  fontSize: FontSize.medium,
-                ),
-              },
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              ),
+            )
+          else
+            const SizedBox(width: 48),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Checkbox(
-                      value: _isAccepted,
-                      onChanged: (bool? value) {
-                        setState(() {
-                          _isAccepted = value ?? false;
-                        });
-                      },
-                    ),
-                    const Text("Li e aceito a política de privacidade"),
-                  ],
+                Text(
+                  'Política de privacidade',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    letterSpacing: -0.2,
+                    color: _ink,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Como tratamos seus dados',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                    color: _muted,
+                  ),
                 ),
               ],
             ),
-            GestureDetector(
-              onTap: () async {
-                _updatePrivacyPolicyAcceptance(context);
-              },
-              child: Padding(
-                padding: EdgeInsets.only(
-                    top: 20, bottom: paddingBottom, left: 30, right: 30),
+          ),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F1FF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: Image.asset('lib/assets/images/icon_privacidade.png'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required String label,
+    required VoidCallback onTap,
+    bool outlined = false,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          height: 50,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: outlined
+                ? null
+                : const LinearGradient(
+                    colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                  ),
+            color: outlined ? Colors.white : null,
+            border: outlined
+                ? Border.all(color: const Color(0xFFE0D0FF))
+                : null,
+            boxShadow: outlined
+                ? null
+                : [
+                    BoxShadow(
+                      color: _accent.withOpacity(0.28),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: outlined ? _accent : Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                 child: Container(
                   width: double.infinity,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xff9747FF),
-                        Color(0xff4300B1),
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: BorderRadius.circular(50),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE8DFF8)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _accent.withOpacity(0.05),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                  child: const Text(
-                    'Salvar',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
+                  child: Html(
+                    data: privacyPolicyHtml,
+                    style: _htmlStyles,
                   ),
                 ),
               ),
             ),
-            if (widget.duringLogin)
-              GestureDetector(
-                onTap: () async {
-                  await FirebaseAuth.instance.signOut();
-                  ref.invalidate(userFirestoreRepositoryProvider);
-                  ref.invalidate(userAuthRepositoryProvider);
-                  ref.read(logoutProvider.future);
-                  Navigator.of(context).pushReplacementNamed('/login');
-                },
-                child: Padding(
-                  padding:
-                      const EdgeInsets.only(bottom: 20, left: 30, right: 30),
-                  child: Container(
-                    width: double.infinity,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xff9747FF),
-                          Color(0xff4300B1),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(50),
-                    ),
-                    child: const Text(
-                      'Cancelar',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: const Border(
+                  top: BorderSide(color: Color(0xFFE8DFF8)),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, -4),
                   ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () {
+                        setState(() => _isAccepted = !_isAccepted);
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Checkbox(
+                              value: _isAccepted,
+                              activeColor: _accent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              onChanged: (bool? value) {
+                                setState(() {
+                                  _isAccepted = value ?? false;
+                                });
+                              },
+                            ),
+                            const Expanded(
+                              child: Text(
+                                'Li e aceito a política de privacidade',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _actionButton(
+                      label: 'Salvar',
+                      onTap: () => _updatePrivacyPolicyAcceptance(context),
+                    ),
+                    if (widget.duringLogin) ...[
+                      const SizedBox(height: 10),
+                      _actionButton(
+                        label: 'Cancelar',
+                        outlined: true,
+                        onTap: () async {
+                          await FirebaseAuth.instance.signOut();
+                          ref.invalidate(userFirestoreRepositoryProvider);
+                          ref.invalidate(userAuthRepositoryProvider);
+                          ref.read(logoutProvider.future);
+                          Navigator.of(context).pushReplacementNamed('/login');
+                        },
+                      ),
+                    ],
+                  ],
                 ),
               ),
+            ),
           ],
         ),
       ),

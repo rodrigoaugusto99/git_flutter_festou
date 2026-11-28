@@ -20,6 +20,12 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
+  static const _bg = Color(0xFFFFF9F5);
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+  static const _danger = Color(0xFFFF4D6D);
+
   final FocusNode messageFocusNode = FocusNode();
   final messageEC = TextEditingController();
   final ChatServices _chatServices = ChatServices();
@@ -143,6 +149,138 @@ class _ChatPageState extends State<ChatPage> {
     return "${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}h";
   }
 
+  Future<bool?> _confirmDialog({
+    required String title,
+    required String message,
+  }) {
+    return showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0F3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: _danger,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: _muted,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).pop(false),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Ink(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: Colors.white,
+                              border:
+                                  Border.all(color: const Color(0xFFE0D0FF)),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Cancelar',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: _accent,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).pop(true),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Ink(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: _danger,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _danger.withOpacity(0.25),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Excluir',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> deleteMessage(
       Set<String> messagesIds, int messagesToDelete) async {
     final chatRoomId = getChatRoomId();
@@ -153,110 +291,73 @@ class _ChatPageState extends State<ChatPage> {
     final totalRemainingMessages = remainingMessages.size - messagesToDelete;
 
     try {
-      bool? confirmDeletionMessage = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: const Text('Confirmar Exclusão'),
-            content: messagesToDelete > 1
-                ? const Text('Tem certeza que deseja apagar as mensagens?')
-                : const Text('Tem certeza que deseja apagar a mensagem?'),
-            actions: <Widget>[
-              TextButton(
-                child: const Text('Cancelar'),
-                onPressed: () {
-                  Navigator.of(context).pop(false);
-                  deselectAllMessages();
-                },
-              ),
-              TextButton(
-                child: const Text('Confirmar'),
-                onPressed: () {
-                  Navigator.of(context).pop(true);
-                },
-              ),
-            ],
-          );
-        },
+      bool? confirmDeletionMessage = await _confirmDialog(
+        title: 'Confirmar exclusão',
+        message: messagesToDelete > 1
+            ? 'Tem certeza que deseja apagar as mensagens?'
+            : 'Tem certeza que deseja apagar a mensagem?',
       );
 
-      if (confirmDeletionMessage == true) {
-        for (var messageId in messagesIds) {
-          DocumentSnapshot snapshot =
-              await messageCollection.doc(messageId).get();
-          if (snapshot.exists) {
-            Map<String, dynamic> data = snapshot.data() as Map<String, dynamic>;
-            if (data['senderID'] == userID) {
-              if (data['deletionRecipient'] == true) {
-                await messageCollection.doc(messageId).delete();
-              } else {
-                await messageCollection
-                    .doc(messageId)
-                    .update({'deletionSender': true});
-              }
+      if (confirmDeletionMessage != true) {
+        deselectAllMessages();
+        return;
+      }
+
+      for (var messageId in messagesIds) {
+        DocumentSnapshot snapshot =
+            await messageCollection.doc(messageId).get();
+        if (snapshot.exists) {
+          Map<String, dynamic> data = snapshot.data() as Map<String, dynamic>;
+          if (data['senderID'] == userID) {
+            if (data['deletionRecipient'] == true) {
+              await messageCollection.doc(messageId).delete();
             } else {
-              if (data['deletionSender'] == true) {
-                await messageCollection.doc(messageId).delete();
-              } else {
-                await messageCollection
-                    .doc(messageId)
-                    .update({'deletionRecipient': true});
-              }
+              await messageCollection
+                  .doc(messageId)
+                  .update({'deletionSender': true});
+            }
+          } else {
+            if (data['deletionSender'] == true) {
+              await messageCollection.doc(messageId).delete();
+            } else {
+              await messageCollection
+                  .doc(messageId)
+                  .update({'deletionRecipient': true});
             }
           }
         }
+      }
 
-        if (totalRemainingMessages == 0) {
-          bool? confirmDeletionChat = await showDialog<bool>(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: const Text('Confirmar Exclusão'),
-                content: const Text(
-                    'Não há mais mensagens no chat, deseja apagar a conversa?'),
-                actions: <Widget>[
-                  TextButton(
-                    child: const Text('Cancelar'),
-                    onPressed: () {
-                      Navigator.of(context).pop(false);
-                      deselectAllMessages();
-                    },
-                  ),
-                  TextButton(
-                    child: const Text('Confirmar'),
-                    onPressed: () {
-                      Navigator.of(context).pop(true);
-                    },
-                  ),
-                ],
-              );
-            },
-          );
+      if (totalRemainingMessages == 0) {
+        bool? confirmDeletionChat = await _confirmDialog(
+          title: 'Apagar conversa',
+          message:
+              'Não há mais mensagens no chat, deseja apagar a conversa?',
+        );
 
-          if (confirmDeletionChat == true) {
-            await chatRoomsCollection.doc(chatRoomId).delete();
+        if (confirmDeletionChat == true) {
+          await chatRoomsCollection.doc(chatRoomId).delete();
 
-            if (mounted) {
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                '/home2',
-                (Route<dynamic> route) => false,
-                arguments: 2,
-              );
-              Messages.showSuccess2('Conversa apagada', context);
-            }
+          if (mounted) {
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              '/home2',
+              (Route<dynamic> route) => false,
+              arguments: 2,
+            );
+            Messages.showSuccess2('Conversa apagada', context);
           }
         } else {
           deselectAllMessages();
-          setState(() {
-            notWait = true;
-          });
-
-          Messages.showSuccess2(
-              counterSelection > 1
-                  ? 'Mensagens excluídas'
-                  : 'Mensagem excluída',
-              context);
         }
+      } else {
+        deselectAllMessages();
+        setState(() {
+          notWait = true;
+        });
+
+        Messages.showSuccess2(
+            counterSelection > 1 ? 'Mensagens excluídas' : 'Mensagem excluída',
+            context);
       }
     } catch (e) {
       Messages.showError('Erro ao excluir mensagem: $e', context);
@@ -295,91 +396,183 @@ class _ChatPageState extends State<ChatPage> {
     return userData['avatar_url'];
   }
 
+  Widget _headerActionButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    Color? background,
+    Color? iconColor,
+    Color? borderColor,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Ink(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: background ?? Colors.white,
+            border: Border.all(color: borderColor ?? const Color(0xFFE8DFF8)),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.07),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Icon(
+            icon,
+            color: iconColor ?? _ink,
+            size: 20,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _chatServices.getChatRoomId(userID, widget.receiverID);
+    final selecting = selectedMessageIds.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.5),
-                    spreadRadius: 2,
-                    blurRadius: 5,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: InkWell(
-                onTap: () => selectedMessageIds.isEmpty
-                    ? Navigator.of(context).pop()
-                    : deselectAllMessages(),
-                child: const Icon(
-                  Icons.arrow_back,
-                  color: Colors.black,
-                ),
-              ),
-            ),
-            Expanded(
-              child: FutureBuilder<String>(
-                future: getNameById(widget.receiverID),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const SizedBox();
-                  }
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Text(
-                      snapshot.data ?? 'Usuário',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontFamily: 'Inter'),
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
+      backgroundColor: _bg,
+      body: Container(
+        decoration: const BoxDecoration(
+          color: _bg,
+          image: DecorationImage(
+            image: AssetImage('lib/assets/images/background_confete.png'),
+            fit: BoxFit.contain,
+            repeat: ImageRepeat.repeat,
+            opacity: 0.35,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: Row(
+                  children: [
+                    _headerActionButton(
+                      icon: selecting
+                          ? Icons.close_rounded
+                          : Icons.arrow_back_rounded,
+                      onTap: () => selecting
+                          ? deselectAllMessages()
+                          : Navigator.of(context).pop(),
                     ),
-                  );
-                },
-              ),
-            ),
-            FutureBuilder<String>(
-              future: getAvatarById(widget.receiverID),
-              builder: (context, snapshotPhoto) {
-                final avatarUrl = snapshotPhoto.data ?? '';
-                return avatarUrl.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (BuildContext context) {
-                              return FutureBuilder<String>(
-                                  future: getNameById(widget.receiverID),
-                                  builder: (context, snapshotName) {
-                                    return Scaffold(
-                                      appBar: AppBar(
-                                        title: Text(
-                                          snapshotName.data != null
-                                              ? "${snapshotName.data}"
-                                              : '',
-                                          style: const TextStyle(
-                                              overflow: TextOverflow.ellipsis),
-                                        ),
-                                        foregroundColor: Colors.white,
-                                        backgroundColor: Colors.transparent,
-                                        elevation: 0,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: selecting
+                          ? Text(
+                              '$counterSelection selecionada${counterSelection == 1 ? '' : 's'}',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                                color: _ink,
+                              ),
+                            )
+                          : FutureBuilder<String>(
+                              future: getNameById(widget.receiverID),
+                              builder: (context, snapshot) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      snapshot.data ?? 'Usuário',
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 18,
+                                        letterSpacing: -0.2,
+                                        color: _ink,
                                       ),
-                                      backgroundColor: Colors.black,
-                                      body: AlertDialog(
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    const Text(
+                                      'Conversa',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 12,
+                                        color: _muted,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                    ),
+                    if (selecting) ...[
+                      _headerActionButton(
+                        icon: Icons.copy_rounded,
+                        onTap: copyMessage,
+                        background: const Color(0xFFF7F1FF),
+                        borderColor: const Color(0xFFE0D0FF),
+                        iconColor: _accent,
+                      ),
+                      const SizedBox(width: 8),
+                      _headerActionButton(
+                        icon: Icons.delete_outline_rounded,
+                        onTap: () {
+                          deleteMessage(
+                              selectedMessageIds, selectedMessageIds.length);
+                        },
+                        background: const Color(0xFFFFF0F3),
+                        borderColor: const Color(0xFFFFD0D9),
+                        iconColor: _danger,
+                      ),
+                    ] else
+                      FutureBuilder<String>(
+                        future: getAvatarById(widget.receiverID),
+                        builder: (context, snapshotPhoto) {
+                          final avatarUrl = snapshotPhoto.data ?? '';
+                          if (avatarUrl.isEmpty) {
+                            return Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7F1FF),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: const Color(0xFFE8DFF8)),
+                              ),
+                              child: const Icon(
+                                Icons.person_rounded,
+                                color: _accent,
+                              ),
+                            );
+                          }
+
+                          return GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (BuildContext context) {
+                                  return FutureBuilder<String>(
+                                    future: getNameById(widget.receiverID),
+                                    builder: (context, snapshotName) {
+                                      return Scaffold(
+                                        appBar: AppBar(
+                                          title: Text(
+                                            snapshotName.data ?? '',
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          foregroundColor: Colors.white,
+                                          backgroundColor: Colors.transparent,
+                                          elevation: 0,
+                                        ),
+                                        backgroundColor: Colors.black,
+                                        body: AlertDialog(
                                           contentPadding:
                                               EdgeInsetsDirectional.zero,
                                           content: Hero(
@@ -388,91 +581,92 @@ class _ChatPageState extends State<ChatPage> {
                                               avatarUrl,
                                               fit: BoxFit.cover,
                                             ),
-                                          )),
-                                    );
-                                  });
-                            },
-                          ),
-                        ),
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: Colors.transparent,
-                          child: ClipOval(
-                            child: Hero(
-                              tag: 'x',
-                              child: Image.network(
-                                avatarUrl,
-                                fit: BoxFit.cover,
-                                width: 40,
-                                height: 40,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
                               ),
                             ),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: const Color(0xFFE8DFF8)),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Hero(
+                                tag: 'x',
+                                child: Image.network(
+                                  avatarUrl,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: StreamBuilder(
+                  stream:
+                      _chatServices.getMessages(userID, widget.receiverID),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const Center(
+                        child: Text(
+                          'Erro ao carregar mensagens',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _muted,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      )
-                    : Container();
-              },
-            ),
-          ],
-        ),
-        actions: selectedMessageIds.isEmpty
-            ? []
-            : [
-                IconButton(
-                  icon: const Icon(Icons.copy),
-                  onPressed: copyMessage,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete),
-                  onPressed: () {
-                    deleteMessage(
-                        selectedMessageIds, selectedMessageIds.length);
+                      );
+                    }
+                    if (snapshot.connectionState == ConnectionState.waiting &&
+                        !notWait) {
+                      return const SizedBox.shrink();
+                    }
+                    notWait = false;
+
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _markMessagesAsSeen();
+                    });
+
+                    List<DocumentSnapshot> filteredDocs =
+                        snapshot.data!.docs.where((doc) {
+                      Map<String, dynamic> data =
+                          doc.data() as Map<String, dynamic>;
+                      return !((data['receiverID'] == userID &&
+                              data['deletionRecipient'] == true) ||
+                          (data['senderID'] == userID &&
+                              data['deletionSender'] == true));
+                    }).toList();
+
+                    return ListView.builder(
+                      reverse: true,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 8, top: 8),
+                      itemCount: filteredDocs.length,
+                      itemBuilder: (context, index) {
+                        DocumentSnapshot? nextDoc =
+                            index > 0 ? filteredDocs[index - 1] : null;
+                        return _buildMessageItem(filteredDocs[index], nextDoc);
+                      },
+                    );
                   },
                 ),
-              ],
-      ),
-      body: Column(
-        children: [
-          StreamBuilder(
-            stream: _chatServices.getMessages(userID, widget.receiverID),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const Text("Error");
-              }
-              if (snapshot.connectionState == ConnectionState.waiting &&
-                  !notWait) {
-                return const Expanded(child: Text(""));
-              }
-              notWait = false;
-
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                _markMessagesAsSeen();
-              });
-
-              List<DocumentSnapshot> filteredDocs =
-                  snapshot.data!.docs.where((doc) {
-                Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-                return !((data['receiverID'] == userID &&
-                        data['deletionRecipient'] == true) ||
-                    (data['senderID'] == userID &&
-                        data['deletionSender'] == true));
-              }).toList();
-
-              return Expanded(
-                child: ListView.builder(
-                  reverse: true,
-                  itemCount: filteredDocs.length,
-                  itemBuilder: (context, index) {
-                    DocumentSnapshot? nextDoc =
-                        index > 0 ? filteredDocs[index - 1] : null;
-                    return _buildMessageItem(filteredDocs[index], nextDoc);
-                  },
-                ),
-              );
-            },
+              ),
+              _buildUserInput(),
+            ],
           ),
-          _buildUserInput(),
-        ],
+        ),
       ),
     );
   }
@@ -530,132 +724,185 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Widget _buildUserInput() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 14, bottom: 4, right: 8),
-          child: Row(
-            children: [
-              Flexible(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    color: Colors.grey[200],
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Image.asset(
-                          isEmojiVisible
-                              ? 'lib/assets/images/icon_teclado.png'
-                              : 'lib/assets/images/icon_emoji.png',
-                          width: 25,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            if (isEmojiVisible) {
-                              isEmojiVisible = false;
-                              notWait = true;
-                              FocusScope.of(context)
-                                  .requestFocus(messageFocusNode);
-                            } else {
-                              isEmojiVisible = true;
-                              notWait = true;
-                              FocusScope.of(context).unfocus();
-                            }
-                          });
-                        },
-                      ),
-                      Expanded(
-                        child: TextField(
-                          focusNode: messageFocusNode,
-                          controller: messageEC,
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                            hintText: 'Mensagem',
-                          ),
-                          onTap: () {
-                            if (isEmojiVisible) {
-                              setState(() {
-                                isEmojiVisible = false;
-                              });
-                            }
-                          },
-                          minLines: 1,
-                          maxLines: null,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: sendMessage,
-                icon: Image.asset('lib/assets/images/imagem_enviar.png',
-                    width: 45),
-              ),
-            ],
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.92),
+        border: const Border(
+          top: BorderSide(color: Color(0xFFE8DFF8)),
         ),
-        Offstage(
-          offstage: !isEmojiVisible,
-          child: SizedBox(
-            height: 250,
-            child: EmojiPicker(
-              onEmojiSelected: (category, emoji) {
-                setState(() {
-                  messageEC.text += emoji.emoji;
-                  notWait = true;
-                });
-              },
-              config: Config(
-                emojiViewConfig: const EmojiViewConfig(
-                  columns: 8,
-                  emojiSizeMax: 32.0,
-                  verticalSpacing: 0,
-                  horizontalSpacing: 0,
-                  gridPadding: EdgeInsets.zero,
-                  recentsLimit: 32,
-                  replaceEmojiOnLimitExceed: false,
-                  noRecents: DefaultNoRecentsWidget,
-                  buttonMode: ButtonMode.MATERIAL,
-                ),
-                bottomActionBarConfig: BottomActionBarConfig(
-                  showBackspaceButton: true,
-                  customBottomActionBar: (config, state, showSearchView) {
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      color: const Color(0xFFFAF7FC),
+                      border: Border.all(color: const Color(0xFFE8DFF8)),
+                    ),
+                    child: Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.search,
-                              color: Color(0xFF9747FF)),
-                          onPressed: showSearchView,
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.backspace,
-                              color: Color(0xFF9747FF)),
+                          icon: Image.asset(
+                            isEmojiVisible
+                                ? 'lib/assets/images/icon_teclado.png'
+                                : 'lib/assets/images/icon_emoji.png',
+                            width: 24,
+                          ),
                           onPressed: () {
                             setState(() {
-                              if (messageEC.text.isNotEmpty) {
+                              if (isEmojiVisible) {
+                                isEmojiVisible = false;
                                 notWait = true;
-                                messageEC.text = messageEC.text.characters
-                                    .skipLast(1)
-                                    .toString();
+                                FocusScope.of(context)
+                                    .requestFocus(messageFocusNode);
+                              } else {
+                                isEmojiVisible = true;
+                                notWait = true;
+                                FocusScope.of(context).unfocus();
                               }
                             });
                           },
                         ),
+                        Expanded(
+                          child: TextField(
+                            focusNode: messageFocusNode,
+                            controller: messageEC,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: _ink,
+                            ),
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              hintText: 'Mensagem',
+                              hintStyle: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: _muted,
+                              ),
+                            ),
+                            onTap: () {
+                              if (isEmojiVisible) {
+                                setState(() {
+                                  isEmojiVisible = false;
+                                });
+                              }
+                            },
+                            minLines: 1,
+                            maxLines: null,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.newline,
+                          ),
+                        ),
                       ],
-                    );
-                  },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: sendMessage,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Ink(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _accent.withOpacity(0.28),
+                            blurRadius: 12,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.send_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Offstage(
+            offstage: !isEmojiVisible,
+            child: SizedBox(
+              height: 250,
+              child: EmojiPicker(
+                onEmojiSelected: (category, emoji) {
+                  setState(() {
+                    messageEC.text += emoji.emoji;
+                    notWait = true;
+                  });
+                },
+                config: Config(
+                  emojiViewConfig: const EmojiViewConfig(
+                    columns: 8,
+                    emojiSizeMax: 32.0,
+                    verticalSpacing: 0,
+                    horizontalSpacing: 0,
+                    gridPadding: EdgeInsets.zero,
+                    recentsLimit: 32,
+                    replaceEmojiOnLimitExceed: false,
+                    noRecents: DefaultNoRecentsWidget,
+                    buttonMode: ButtonMode.MATERIAL,
+                  ),
+                  bottomActionBarConfig: BottomActionBarConfig(
+                    showBackspaceButton: true,
+                    customBottomActionBar: (config, state, showSearchView) {
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.search,
+                                color: Color(0xFF9747FF)),
+                            onPressed: showSearchView,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.backspace,
+                                color: Color(0xFF9747FF)),
+                            onPressed: () {
+                              setState(() {
+                                if (messageEC.text.isNotEmpty) {
+                                  notWait = true;
+                                  messageEC.text = messageEC.text.characters
+                                      .skipLast(1)
+                                      .toString();
+                                }
+                              });
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

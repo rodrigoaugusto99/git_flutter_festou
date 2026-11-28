@@ -140,172 +140,263 @@ class _CalendarioState extends State<Calendario> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xffF8F8F8),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 18.0),
-            child: Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.5),
-                    spreadRadius: 2,
-                    blurRadius: 5,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const NotificacoesPage(
-                      locador: true,
+      backgroundColor: const Color(0xFFFAF7FC),
+      body: isLoading
+          ? const Center(child: CustomLoadingIndicator())
+          : Column(
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Calendário',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                  color: Color(0xFF1C1426),
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Reservas dos seus espaços',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF8A8096),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const NotificacoesPage(locador: true),
+                              ),
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Ink(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFFF7F1FF),
+                                    Color(0xFFEFE4FF),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: const Color(0xFFE0D0FF),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.notifications_rounded,
+                                color: Color(0xFF6100FF),
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                child: const Icon(
-                  Icons.notifications_outlined,
-                  color: Colors.black,
+                Expanded(
+                  child: mySpaces != null && mySpaces!.isEmpty
+                      ? _CalendarioEmptyState(
+                          onRegister: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const NewSpaceRegister(),
+                              ),
+                            );
+                          },
+                        )
+                      : SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 72),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (mySpaces != null && mySpaces!.isNotEmpty) ...[
+                                const Text(
+                                  'Escolha o espaço',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1C1426),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Toque para filtrar as reservas',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF8A8096),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                ...mySpaces!.map((space) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: SpaceWidget(
+                                      isSelected: selectedSpace!.spaceId ==
+                                          space.spaceId,
+                                      space: space,
+                                      onTap: () => selectSpace(space),
+                                    ),
+                                  );
+                                }),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'Calendário de reservas',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1C1426),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Reservas referentes ao espaço selecionado',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF8A8096),
+                                  ),
+                                ),
+                                if (selectedSpaceReservations != null) ...[
+                                  const SizedBox(height: 14),
+                                  CalendarioExpansioWidget(
+                                    minhasReservas:
+                                        selectedSpaceReservations!,
+                                    title: 'Reservas desse espaço',
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                CalendarioExpansioWidget(
+                                  minhasReservas: minhasReservasProximas!,
+                                  title: 'Próximas reservas',
+                                  isNear: true,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _CalendarioEmptyState extends StatelessWidget {
+  final VoidCallback onRegister;
+
+  const _CalendarioEmptyState({required this.onRegister});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF7F1FF), Color(0xFFEFE4FF)],
+              ),
+              border: Border.all(color: const Color(0xFFE0D0FF)),
+            ),
+            child: const Icon(
+              Icons.home_work_rounded,
+              size: 38,
+              color: Color(0xFF7C3AED),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Você ainda não cadastrou nenhum espaço',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1C1426),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Cadastre um espaço agora e comece a receber reservas.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF8A8096),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                ),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onRegister,
+                  borderRadius: BorderRadius.circular(14),
+                  child: const Center(
+                    child: Text(
+                      'Cadastrar meu espaço',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ],
-        centerTitle: true,
-        title: const Text(
-          'Calendário',
-          style: TextStyle(
-              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
-        ),
-        elevation: 0,
-        backgroundColor: const Color(0xfff8f8f8),
       ),
-      body: isLoading
-          ? const Center(child: CustomLoadingIndicator())
-          : mySpaces != null && mySpaces!.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.home_work_outlined,
-                        size: 80,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Você ainda não cadastrou nenhum espaço!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.black54,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Cadastre um espaço agora e comece a receber reservas.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black45,
-                        ),
-                      ),
-                      const SizedBox(height: 25),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          // Navegar para tela de cadastro
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const NewSpaceRegister(),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        label: const Text('Cadastrar meu espaço'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepPurple,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: SingleChildScrollView(
-                    child: Center(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        //clipBehavior: Clip.none,
-                        // padding: const EdgeInsets.all(20),
-                        children: [
-                          if (mySpaces != null && mySpaces!.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            const Text('Escolha o espaço'),
-                            const SizedBox(height: 20),
-                            ...mySpaces!.map((space) {
-                              return Column(
-                                children: [
-                                  SpaceWidget(
-                                    isSelected:
-                                        selectedSpace!.spaceId == space.spaceId,
-                                    space: space,
-                                    onTap: () => selectSpace(space),
-                                  ),
-                                  const SizedBox(height: 17),
-                                ],
-                              );
-                            }),
-                            const SizedBox(height: 20),
-                            const Text('Calendário de reservas'),
-                            const SizedBox(height: 20),
-                            const Center(
-                              child: Text(
-                                'Reservas referentes ao espaço selecionado',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                            if (selectedSpaceReservations != null) ...[
-                              const SizedBox(height: 20),
-                              CalendarioExpansioWidget(
-                                minhasReservas: selectedSpaceReservations!,
-                                title: 'Reservas desse espaço',
-                              ),
-                            ],
-                            const SizedBox(height: 14),
-                            CalendarioExpansioWidget(
-                              minhasReservas: minhasReservasProximas!,
-                              title: 'Próximas reservas',
-                              isNear: true,
-                            ),
-                            const SizedBox(height: 50),
-                          ]
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
     );
   }
 }
@@ -323,109 +414,131 @@ class SpaceWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 21),
-      child: GestureDetector(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         onTap: onTap,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            decContainer(
-              radius: 8,
-              color: const Color.fromARGB(255, 255, 255, 255),
-              width: screenWidth(context) * 0.7,
-              height: screenHeight(context) * 0.09,
-              child: Stack(
-                children: [
-                  Image.network(
-                    space.imagesUrl.isNotEmpty
-                        ? space.imagesUrl[0]
-                        : 'URL de uma imagem padrão ou vazia',
-                    width: screenWidth(context) * 0.7,
-                    height: screenHeight(context) * 0.09,
-                    // color: Colors.green,
-
-                    fit: BoxFit.cover,
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: decContainer(
-                      color: Colors.white.withOpacity(0.8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 2.0, horizontal: 10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  space.titulo,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  '${space.bairro}, ${space.cidade}',
-                                  style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w400,
-                                      color: Color.fromARGB(255, 66, 66, 66)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(right: 15),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(5),
-                                color: getColor(
-                                  double.parse(space.averageRating),
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 2.0, vertical: 4.0),
-                                child: Text(
-                                  double.parse(space.averageRating)
-                                      .toStringAsFixed(1),
-                                  style: const TextStyle(
-                                    color: Colors.white, // Cor do texto
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                ],
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          height: 88,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF7C3AED)
+                  : const Color(0xFFE8DFF8),
+              width: isSelected ? 1.6 : 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF6100FF).withOpacity(isSelected ? 0.12 : 0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
               ),
-            ),
-            decContainer(
-              allPadding: 3,
-              child: isSelected
-                  ? decContainer(
-                      radius: 20,
-                      color: Colors.black,
-                    )
-                  : null,
-              radius: 40,
-              height: 12,
-              width: 12,
-              color: Colors.white,
-              borderColor: const Color(0xffC6C6C6),
-              borderWidth: 0.8,
-            ),
-            const SizedBox()
-          ],
+            ],
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(15),
+                ),
+                child: SizedBox(
+                  width: 88,
+                  height: 88,
+                  child: space.imagesUrl.isNotEmpty
+                      ? Image.network(
+                          space.imagesUrl[0],
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          color: const Color(0xFFF3EBFF),
+                          child: const Icon(
+                            Icons.image_outlined,
+                            color: Color(0xFF7C3AED),
+                          ),
+                        ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        space.titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1C1426),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${space.bairro}, ${space.cidade}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF8A8096),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: getColor(double.parse(space.averageRating)),
+                        ),
+                        child: Text(
+                          double.parse(space.averageRating).toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF7C3AED)
+                          : const Color(0xFFD9CFF0),
+                      width: 2,
+                    ),
+                    color: isSelected
+                        ? const Color(0xFF7C3AED)
+                        : Colors.transparent,
+                  ),
+                  child: isSelected
+                      ? const Icon(Icons.check, size: 14, color: Colors.white)
+                      : null,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -473,15 +586,16 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
   void showCancellationReasonDialog(BuildContext context, String reason) {
     showDialog(
       context: context,
-      barrierDismissible: false, // Impede que o popup feche ao clicar fora
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return Dialog(
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Padding(
             padding:
-                const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
+                const EdgeInsets.symmetric(vertical: 24.0, horizontal: 20.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -491,13 +605,14 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
                   height: 100,
                   repeat: false,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 const Text(
                   'Motivo do cancelamento',
                   style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1C1426),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -507,31 +622,40 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
                       : 'Nenhum motivo foi fornecido para este cancelamento.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 14,
-                    color: Colors.black54,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF8A8096),
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 28),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop(); // Fecha o diálogo
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.deepPurple,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  height: 48,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    child: const Text(
-                      'Fechar',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(14),
+                        child: const Center(
+                          child: Text(
+                            'Fechar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -586,73 +710,82 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 21),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: ExpansionTile(
-              collapsedBackgroundColor: Colors.white,
-              backgroundColor: Colors.white,
-              // clipBehavior: Clip.hardEdge,
-              collapsedShape: const RoundedRectangleBorder(
-                side: BorderSide.none,
-              ),
-              shape: const RoundedRectangleBorder(
-                side: BorderSide.none,
-              ),
-              childrenPadding: const EdgeInsets.symmetric(vertical: 10),
-              title: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  if (widget.isNear)
-                    Positioned(
-                      left: 5,
-                      child: Image.asset(
-                        'lib/assets/images/icon_calendario_hora.png',
-                        height: 25,
-                      ),
-                    ),
-                  if (!widget.isNear)
-                    Positioned(
-                      left: 2,
-                      child: Image.asset(
-                        'lib/assets/images/icon_calendar.png',
-                        height: 25,
-                      ),
-                    ),
-                  const SizedBox(width: 10),
-                  Positioned(
-                    left: 40,
-                    child: Text(
-                      widget.title,
-                      style: const TextStyle(fontSize: 12, color: Colors.black),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE8DFF8)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6100FF).withOpacity(0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            collapsedBackgroundColor: Colors.white,
+            backgroundColor: Colors.white,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            iconColor: const Color(0xFF7C3AED),
+            collapsedIconColor: const Color(0xFF8A8096),
+            title: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    color: const Color(0xFFF3EBFF),
+                  ),
+                  alignment: Alignment.center,
+                  child: Image.asset(
+                    widget.isNear
+                        ? 'lib/assets/images/icon_calendario_hora.png'
+                        : 'lib/assets/images/icon_calendar.png',
+                    height: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1C1426),
                     ),
                   ),
-                ],
-              ),
-              children: widget.minhasReservas.isEmpty
-                  ? [
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Center(
-                          child: Text(
-                            widget.isNear
-                                ? "Nenhuma reserva nos próximos 3 dias!"
-                                : "Sem reservas para esse espaço",
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black54,
-                            ),
-                            textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+            children: widget.minhasReservas.isEmpty
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: Text(
+                          widget.isNear
+                              ? 'Nenhuma reserva nos próximos 3 dias'
+                              : 'Sem reservas para esse espaço',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF8A8096),
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
-                    ]
-                  : widget.minhasReservas.map((reserva) {
+                    ),
+                  ]
+                : widget.minhasReservas.map((reserva) {
                       bool eventInFuture =
                           isDateInFuture(reserva.selectedFinalDate);
                       final user = reserva.user;
@@ -662,34 +795,35 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
                         children: [
                           Container(
                             margin: const EdgeInsets.symmetric(
-                                vertical: 8,
-                                horizontal:
-                                    4), // Adiciona espaçamento entre os cards
+                                vertical: 8, horizontal: 2),
                             decoration: BoxDecoration(
                               color: eventInFuture && reserva.canceledAt == null
                                   ? Colors.white
-                                  : const Color(0xffD4D4D4),
-                              borderRadius: BorderRadius.circular(12),
+                                  : const Color(0xFFF0ECF5),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFE8DFF8),
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.grey.withOpacity(
-                                      0.2), // Sombra leve para destacar os cards
-                                  blurRadius: 6,
-                                  spreadRadius: 2,
-                                  offset: const Offset(0, 3),
+                                  color:
+                                      const Color(0xFF6100FF).withOpacity(0.05),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
                             child: Padding(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(14),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     formatTimestamp(reserva.selectedFinalDate)!,
                                     style: const TextStyle(
-                                      color: Color(0xff4300B1),
-                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Inter',
+                                      color: Color(0xFF6100FF),
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1023,10 +1157,9 @@ class _CalendarioExpansioWidgetState extends State<CalendarioExpansioWidget> {
                         ],
                       );
                     }).toList(),
-            ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

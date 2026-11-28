@@ -10,32 +10,63 @@ class QuestionWidget extends StatelessWidget {
     required this.response,
   });
 
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        _showQuestionDialog(context, text, response);
-      },
+      onTap: () => _showQuestionDialog(context, text, response),
       child: Container(
-        alignment: Alignment.center,
-        height: 107,
-        width: 143,
+        height: 128,
+        width: 150,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE8DFF8)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              spreadRadius: 1,
-              blurRadius: 3,
-              offset: const Offset(0, 3),
+              color: _accent.withOpacity(0.06),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
-          borderRadius: const BorderRadius.all(Radius.circular(10)),
-          color: const Color(0xffF0F0F0),
         ),
-        child: Text(
-          text,
-          style: const TextStyle(fontSize: 12),
-          textAlign: TextAlign.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F1FF),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.help_outline_rounded,
+                color: _accent,
+                size: 17,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _ink,
+                  height: 1.25,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -46,55 +77,65 @@ class QuestionWidget extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => Dialog(
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
         ),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: Padding(
-          padding: const EdgeInsets.all(30),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Pergunta em destaque
               Text(
                 question,
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Inter',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
                 ),
               ),
-              const SizedBox(height: 24),
-
-              // Resposta com espaçamento e formatação melhor
+              const SizedBox(height: 12),
               Text(
                 answer,
                 style: const TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 14,
-                  color: Colors.black87,
-                  height: 1.5, // Melhor espaçamento entre linhas
+                  fontWeight: FontWeight.w500,
+                  color: _muted,
+                  height: 1.45,
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Botão estilizado
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.deepPurple, // Cor do botão
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Ink(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'Ok',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
-                    ),
-                  ),
-                  child: const Text(
-                    'Ok',
-                    style: TextStyle(fontSize: 16),
                   ),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:festou/src/features/space%20card/widgets/locador_space_card.dart';
 import 'package:festou/src/features/space%20card/widgets/new_card_info.dart';
 import 'package:festou/src/features/space%20card/widgets/new_space_card.dart';
 import 'package:festou/src/models/space_model.dart';
@@ -23,8 +24,15 @@ class MySliverListToCardInfo extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: spaces.length,
       itemBuilder: (context, index) {
-        bool isLastItem = index == spaces.length - 1;
-        double bottomPadding = isLastItem ? y * 0.04 : 0;
+        final isLastItem = index == spaces.length - 1;
+        final bottomPadding = isLastItem ? y * 0.04 : 0.0;
+
+        if (isLocadorFlow) {
+          return Padding(
+            padding: EdgeInsets.only(bottom: isLastItem ? 8 : 14),
+            child: LocadorSpaceCard(space: spaces[index]),
+          );
+        }
 
         return InkWell(
           onTap: () => Navigator.push(

@@ -12,6 +12,12 @@ class NotificacoesPage extends StatefulWidget {
 }
 
 class _NotificacoesPageState extends State<NotificacoesPage> {
+  static const _bg = Color(0xFFFAF7FC);
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+  static const _danger = Color(0xFFFF4D6D);
+
   late List<Map<String, String>> notificacoes;
 
   @override
@@ -71,97 +77,214 @@ class _NotificacoesPageState extends State<NotificacoesPage> {
     ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 18.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.5),
-                  spreadRadius: 2,
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Row(
+        children: [
+          Material(
+            color: Colors.transparent,
             child: InkWell(
+              borderRadius: BorderRadius.circular(16),
               onTap: () => Navigator.of(context).pop(),
-              child: const Icon(
-                Icons.arrow_back,
-                color: Colors.black,
+              child: Ink(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFE8DFF8)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _accent.withOpacity(0.07),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: _ink,
+                  size: 22,
+                ),
               ),
             ),
           ),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'Notificações',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Notificações',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 22,
+                    letterSpacing: -0.2,
+                    color: _ink,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Fique por dentro das novidades',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                    color: _muted,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        elevation: 0,
-        backgroundColor: Colors.white,
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F1FF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: _accent,
+              size: 20,
+            ),
+          ),
+        ],
       ),
-      body: FutureBuilder<UserModel?>(
-        future: UserService().getCurrentUserModel(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Error loading user'));
-          } else if (!snapshot.hasData || snapshot.data == null) {
-            return const CustomLoadingIndicator();
-          } else {
-            return ListView.builder(
-              itemCount: notificacoes.length,
-              itemBuilder: (context, index) {
-                final notificacao = notificacoes[index];
-                return Dismissible(
-                  key: Key(notificacao['text1']!),
-                  direction: DismissDirection
-                      .horizontal, // Permite deslizar para ambos os lados
-                  onDismissed: (direction) {
-                    // Remover a notificação da lista
-                    setState(() {
-                      notificacoes.removeAt(index);
-                    });
-                  },
-                  background: Container(
-                    alignment: Alignment.centerLeft,
-                    color: const Color.fromARGB(255, 243, 243, 243),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const Icon(
-                      Icons.delete,
-                      color: Colors.red,
-                    ),
-                  ),
-                  secondaryBackground: Container(
-                    alignment: Alignment.centerRight,
-                    color: const Color.fromARGB(255, 243, 243, 243),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const Icon(
-                      Icons.delete,
-                      color: Colors.red,
-                    ),
-                  ),
-                  child: NotificacoesWidget(
-                    path: notificacao['path']!,
-                    text1: notificacao['text1']!,
-                    text2: notificacao['text2']!,
-                    time: notificacao['time']!,
-                  ),
-                );
-              },
-            );
-          }
-        },
+    );
+  }
+
+  Widget _emptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F1FF),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.notifications_off_outlined,
+                color: _accent,
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Nenhuma notificação',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: _ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Quando houver novidades, elas aparecerão aqui.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: _muted,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: FutureBuilder<UserModel?>(
+                future: UserService().getCurrentUserModel(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text(
+                        'Erro ao carregar notificações',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: _muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    );
+                  } else if (!snapshot.hasData || snapshot.data == null) {
+                    return const CustomLoadingIndicator();
+                  } else if (notificacoes.isEmpty) {
+                    return _emptyState();
+                  } else {
+                    return ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                      itemCount: notificacoes.length,
+                      itemBuilder: (context, index) {
+                        final notificacao = notificacoes[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Dismissible(
+                            key: Key('${notificacao['text1']}_$index'),
+                            direction: DismissDirection.horizontal,
+                            onDismissed: (direction) {
+                              setState(() {
+                                notificacoes.removeAt(index);
+                              });
+                            },
+                            background: _dismissBackground(
+                              alignment: Alignment.centerLeft,
+                            ),
+                            secondaryBackground: _dismissBackground(
+                              alignment: Alignment.centerRight,
+                            ),
+                            child: NotificacoesWidget(
+                              path: notificacao['path']!,
+                              text1: notificacao['text1']!,
+                              text2: notificacao['text2']!,
+                              time: notificacao['time']!,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dismissBackground({required Alignment alignment}) {
+    return Container(
+      alignment: alignment,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF0F3),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: const Icon(
+        Icons.delete_outline_rounded,
+        color: _danger,
       ),
     );
   }
@@ -180,39 +303,81 @@ class NotificacoesWidget extends StatelessWidget {
     required this.time,
   });
 
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
-      height: 103,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8DFF8)),
+        boxShadow: [
+          BoxShadow(
+            color: _accent.withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(path),
-          const SizedBox(width: 10),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F1FF),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: const EdgeInsets.all(10),
+            child: Image.asset(path),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      text1,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
+                    Expanded(
+                      child: Text(
+                        text1,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: _ink,
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(time, style: const TextStyle(fontSize: 12)),
+                    const SizedBox(width: 8),
+                    Text(
+                      time,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _muted,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Text(
                   text2,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: FontWeight.w500,
+                    color: _muted,
+                    height: 1.35,
                   ),
                 ),
               ],

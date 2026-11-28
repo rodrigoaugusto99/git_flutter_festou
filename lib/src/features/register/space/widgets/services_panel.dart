@@ -1,6 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/material.dart';
 import 'package:festou/src/core/ui/constants.dart';
+import 'package:festou/src/features/register/space/widgets/register_step_ui.dart';
 import 'package:festou/src/helpers/keys.dart';
 
 class ServicesPanel extends StatelessWidget {
@@ -18,43 +19,33 @@ class ServicesPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
+      width: double.infinity,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 30.0),
-              child: Text(
-                text,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+          Text(
+            text,
+            style: RegisterUi.bodyStyle,
           ),
           const SizedBox(
-            height: 16,
+            height: 14,
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 20),
-            child: Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              alignment: WrapAlignment.start,
-              children: List.generate(
-                ListConstants.availableServices.length,
-                (index) {
-                  final service = ListConstants.availableServices[index];
-                  final isSelected = selectedServices.contains(service);
+          Wrap(
+            spacing: 2,
+            runSpacing: 2,
+            alignment: WrapAlignment.start,
+            children: List.generate(
+              ListConstants.availableServices.length,
+              (index) {
+                final service = ListConstants.availableServices[index];
+                final isSelected = selectedServices.contains(service);
 
-                  return ButtonType(
-                    onServicePressed: onServicePressed,
-                    label: service,
-                    isSelected: isSelected,
-                  );
-                },
-              ),
+                return ButtonType(
+                  onServicePressed: onServicePressed,
+                  label: service,
+                  isSelected: isSelected,
+                );
+              },
             ),
           ),
         ],
@@ -63,6 +54,7 @@ class ServicesPanel extends StatelessWidget {
   }
 }
 
+// ignore: must_be_immutable
 class ButtonType extends StatefulWidget {
   final String label;
   final ValueChanged<String> onServicePressed;
@@ -86,16 +78,16 @@ class _ButtonTypeState extends State<ButtonType> {
   Widget build(BuildContext context) {
     final ButtonType(:onServicePressed, :label) = widget;
     //1 - variaveis esteticas que mudam com o clique
-    final textColor =
-        widget.isSelected ? const Color(0xff670090) : Colors.white;
-    var buttonColor =
-        widget.isSelected ? const Color(0xffE3D9E8) : const Color(0xffBABABA);
+    final textColor = widget.isSelected ? Colors.white : RegisterUi.ink;
+    final buttonColor = widget.isSelected ? RegisterUi.accent : Colors.white;
+    final borderColor =
+        widget.isSelected ? RegisterUi.accent : RegisterUi.border;
 
     return Padding(
-      padding: const EdgeInsets.all(5.0),
+      padding: const EdgeInsets.all(4.0),
       child: InkWell(
         key: Keys.kChipWidget,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         //se for pra desabilitar, botao inclicavel.(onTap null)
         onTap: () {
           //no onTap do botao que inverte o estado dele
@@ -104,22 +96,23 @@ class _ButtonTypeState extends State<ButtonType> {
             widget.isSelected = !widget.isSelected;
           });
         },
-        child: Container(
-          padding: const EdgeInsets.all(8),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             //1- variavel estetica
             color: buttonColor,
+            border: Border.all(color: borderColor),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: Text(
-              label,
-              style: TextStyle(
-                //1- variavel estetica
-                color: textColor,
-                fontWeight: FontWeight.w500,
-              ),
+          child: Text(
+            label,
+            style: TextStyle(
+              //1- variavel estetica
+              fontFamily: RegisterUi.font,
+              color: textColor,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),

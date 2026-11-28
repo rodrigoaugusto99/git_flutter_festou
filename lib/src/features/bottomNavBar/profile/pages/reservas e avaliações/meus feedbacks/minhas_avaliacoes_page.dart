@@ -8,8 +8,11 @@ class MinhasAvaliacoesPage extends StatelessWidget {
   final String userId;
   const MinhasAvaliacoesPage({super.key, required this.userId});
 
+  static const _ink = Color(0xFF1C1426);
+  static const _accent = Color(0xFF7C3AED);
+
   Future<List<AvaliacoesModel>> _getFeedbacks() async {
-    List<AvaliacoesModel> feedbacks = await AvaliacoesService()
+    final feedbacks = await AvaliacoesService()
         .getMyFeedbacks(FirebaseAuth.instance.currentUser!.uid);
 
     return feedbacks.where((feedback) => feedback.deletedAt == null).toList();
@@ -24,29 +27,54 @@ class MinhasAvaliacoesPage extends StatelessWidget {
           return MinhasAvaliacoesWidget(initialFeedbacks: snapshot.data!);
         }
 
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: ExpansionTile(
-            collapsedBackgroundColor: Colors.white,
-            collapsedShape: const RoundedRectangleBorder(
-              side: BorderSide.none,
-            ),
-            shape: const RoundedRectangleBorder(
-              side: BorderSide.none,
-            ),
-            leading: Image.asset(
-              'lib/assets/images/icon_avaliacao.png',
-              width: 30,
-              height: 30,
-            ),
-            title: const Text(
-              'Minhas avaliações',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black,
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE8DFF8)),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                collapsedBackgroundColor: Colors.white,
+                collapsedIconColor: const Color(0xFFB5A9C5),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF7F1FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Image.asset(
+                    'lib/assets/images/icon_avaliacao.png',
+                    width: 22,
+                    height: 22,
+                  ),
+                ),
+                title: const Text(
+                  'Minhas avaliações',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: _ink,
+                  ),
+                ),
+                children: const [],
               ),
             ),
-            children: const [],
           ),
         );
       },

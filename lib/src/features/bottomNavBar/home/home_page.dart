@@ -124,10 +124,10 @@ class _HomeSectionHeader extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontFamily: 'RedHatDisplay',
+              fontFamily: 'Inter',
               fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
               color: Color(0xFF1C1426),
             ),
           ),
@@ -226,10 +226,10 @@ class _MapCtaState extends State<_MapCta> {
                         const Text(
                           'Encontre o espaço ideal',
                           style: TextStyle(
-                            fontFamily: 'RedHatDisplay',
-                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w700,
                             fontSize: 18,
-                            letterSpacing: -0.3,
+                            letterSpacing: -0.2,
                             color: Color(0xFF1C1426),
                             height: 1.2,
                           ),

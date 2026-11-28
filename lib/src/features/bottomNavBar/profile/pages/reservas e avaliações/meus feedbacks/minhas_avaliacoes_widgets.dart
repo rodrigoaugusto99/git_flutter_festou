@@ -94,67 +94,94 @@ class _MinhasAvaliacoesWidgetState extends State<MinhasAvaliacoesWidget> {
   //   });
   // }
 
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.transparent,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8DFF8)),
+        boxShadow: [
+          BoxShadow(
+            color: _accent.withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: ExpansionTile(
-          collapsedBackgroundColor: Colors.white,
-          collapsedShape: const RoundedRectangleBorder(
-            side: BorderSide.none,
-          ),
-          shape: const RoundedRectangleBorder(
-            side: BorderSide.none,
-          ),
-          leading: Image.asset(
-            'lib/assets/images/icon_avaliacao.png',
-            width: 30,
-            height: 30,
-          ),
-          title: const Text(
-            'Minhas avaliações',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.black,
+        borderRadius: BorderRadius.circular(18),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            collapsedBackgroundColor: Colors.white,
+            backgroundColor: Colors.white,
+            collapsedIconColor: const Color(0xFFB5A9C5),
+            iconColor: _accent,
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F1FF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Image.asset(
+                'lib/assets/images/icon_avaliacao.png',
+                width: 22,
+                height: 22,
+              ),
             ),
-          ),
-          children: feedbacks.isEmpty
-              ? [
-                  const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Center(
-                      child: Text(
-                        'Nenhuma avaliação encontrada',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black54,
+            title: const Text(
+              'Minhas avaliações',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: _ink,
+              ),
+            ),
+            children: feedbacks.isEmpty
+                ? [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 20),
+                      child: Center(
+                        child: Text(
+                          'Nenhuma avaliação encontrada',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _muted,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
                       ),
                     ),
-                  ),
-                ]
-              : [
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: feedbacks.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final feedback = feedbacks[index];
-                      return AvaliacoesItem(
-                        feedback: feedback,
-                        onDelete: () async {
-                          // await refreshFeedbacks();
-                        },
-                      );
-                    },
-                  ),
-                ],
+                  ]
+                : [
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: feedbacks.length,
+                      itemBuilder: (BuildContext context, int index) {
+                        final feedback = feedbacks[index];
+                        return AvaliacoesItem(
+                          feedback: feedback,
+                          onDelete: () async {
+                            // await refreshFeedbacks();
+                          },
+                        );
+                      },
+                    ),
+                  ],
+          ),
         ),
       ),
     );
@@ -251,32 +278,174 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
     setState(() {});
   }
 
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+  static const _danger = Color(0xFFFF4D6D);
+
   Future<void> showDeleteConfirmationDialog(
       BuildContext context, Function onConfirm) async {
     return showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Confirmar exclusão"),
-          content: const Text(
-              "Tem certeza de que deseja excluir esta avaliação? Esta ação não pode ser desfeita."),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Fecha o diálogo sem excluir
-              },
-              child: const Text("Cancelar"),
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0F3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: _danger,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Excluir avaliação',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Tem certeza de que deseja excluir esta avaliação? Esta ação não pode ser desfeita.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    height: 1.45,
+                    color: _muted,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).pop(),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Ink(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: Colors.white,
+                              border:
+                                  Border.all(color: const Color(0xFFE0D0FF)),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Cancelar',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: _accent,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            onConfirm();
+                          },
+                          borderRadius: BorderRadius.circular(14),
+                          child: Ink(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: _danger,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _danger.withOpacity(0.25),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Excluir',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Fecha o diálogo
-                onConfirm(); // Chama a função de exclusão
-              },
-              child: const Text("Excluir", style: TextStyle(color: Colors.red)),
-            ),
-          ],
+          ),
         );
       },
+    );
+  }
+
+  Widget _pillButton({
+    required String label,
+    required Color color,
+    required Color background,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -286,226 +455,250 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
     log('widget.feedback.content: ${widget.feedback.content}');
     return space == null
         ? const SizedBox()
-        : Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: Container(
-                  padding: const EdgeInsets.only(
-                      left: 27, top: 19, bottom: 15, right: 25),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
-                        offset: const Offset(0, 4),
-                        spreadRadius: 0,
-                        blurRadius: 4,
-                      ),
-                    ],
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE8DFF8)),
+                boxShadow: [
+                  BoxShadow(
+                    color: _accent.withOpacity(0.06),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
                   ),
-                  child: Column(
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (widget.feedback.avatar == '')
-                            const CircleAvatar(
-                              radius: 23,
-                              child: Icon(Icons.person),
-                            ),
-                          if (widget.feedback.avatar != '')
-                            CircleAvatar(
-                              backgroundImage: Image.network(
-                                widget.feedback.avatar,
-                                fit: BoxFit.cover,
-                              ).image,
-                              radius: 23,
-                            ),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 200,
-                                child: Text(
-                                  widget.feedback.userName,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xff000000),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Text(
-                                widget.feedback.date,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Color(0xff5E5E5E),
-                                ),
-                              ),
-                            ],
+                      if (widget.feedback.avatar == '')
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F1FF),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          const Spacer(),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(5),
-                                color: _getColor(
-                                  double.parse(widget.feedback.rating
-                                      .toStringAsFixed(1)),
-                                ),
-                              ),
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4.0),
-                                  child: Text(
-                                    double.parse(
-                                            widget.feedback.rating.toString())
-                                        .toStringAsFixed(1),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color: _accent,
                           ),
-                        ],
-                      ),
-                      if (!widget.hideThings)
-                        Align(
-                          child: Column(
-                            children: [
-                              Text(
-                                space!.titulo,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${space!.bairro}, ${space!.cidade}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xff5E5E5E),
-                                ),
-                              ),
-                            ],
+                        )
+                      else
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.network(
+                            widget.feedback.avatar,
+                            width: 46,
+                            height: 46,
+                            fit: BoxFit.cover,
                           ),
                         ),
-                      const SizedBox(height: 17),
-                      Text(widget.feedback.content.toString()),
-                      const SizedBox(height: 17),
-                      Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () async {
-                              await feedbackService
-                                  .toggleLikeFeedback(widget.feedback.id);
-                              // updateFeedback();
-                              _checkUserReaction();
-                            },
-                            child: Image.asset(
-                              'lib/assets/images/icon_like.png',
-                              width: 20,
-                              color: isLiked ? Colors.blue : null,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.feedback.userName,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _ink,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          const SizedBox(width: 3),
-                          Text('(${myFeedback!.likes.length})'),
-                          const SizedBox(width: 20),
-                          GestureDetector(
-                            onTap: () async {
-                              await feedbackService
-                                  .toggleDislikeFeedback(widget.feedback.id);
-                              // updateFeedback();
-                              _checkUserReaction();
-                              // setState(() {
-                              //   widget.feedback.dislikes.length--;
-                              // });
-                            },
-                            child: Image.asset(
-                              'lib/assets/images/icon_dislike.png',
-                              width: 20,
-                              color: isDisliked ? Colors.red : null,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Text('(${myFeedback!.dislikes.length})'),
-                          const Spacer(),
-                          if (canShowButtons)
-                            GestureDetector(
-                              onTap: () async {
-                                final updatedFeedback =
-                                    await showDialog<AvaliacoesModel>(
-                                  context: context,
-                                  builder: (context) {
-                                    return Dialog(
-                                      child: AvaliacoesPage(
-                                        space: space!,
-                                        feedback: widget
-                                            .feedback, // Passando a avaliação existente
-                                      ),
-                                    );
-                                  },
-                                );
-                                if (updatedFeedback != null) {
-                                  setState(() {
-                                    myFeedback = updatedFeedback;
-                                  });
-                                }
-                              },
-                              child: const Text(
-                                'Editar',
-                                style: TextStyle(
-                                  color: Color(0xff9747FF),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.feedback.date,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: _muted,
                               ),
                             ),
-                          const SizedBox(width: 16),
-                          if (canShowButtons)
-                            GestureDetector(
-                              onTap: () async {
-                                showDeleteConfirmationDialog(context, () async {
-                                  await AvaliacoesService()
-                                      .deleteFeedbackByCondition(
-                                    widget.feedback.id,
-                                    FirebaseAuth.instance.currentUser!.uid,
-                                  );
-
-                                  await ReservaService().updateHasReview(
-                                      widget.feedback.reservationId, false);
-
-                                  widget
-                                      .onDelete(); // Chama refreshFeedbacks() no widget pai
-                                });
-                              },
-                              child: const Text(
-                                'Excluir',
-                                style: TextStyle(
-                                  color: Color(0xffFF0000),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          color: _getColor(
+                            double.parse(
+                                widget.feedback.rating.toStringAsFixed(1)),
+                          ),
+                        ),
+                        child: Text(
+                          double.parse(widget.feedback.rating.toString())
+                              .toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
+                  if (!widget.hideThings) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFAF7FC),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            space!.titulo,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: _ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${space!.bairro}, ${space!.cidade}',
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: _muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.feedback.content.toString(),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                      color: _ink,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () async {
+                          await feedbackService
+                              .toggleLikeFeedback(widget.feedback.id);
+                          _checkUserReaction();
+                        },
+                        child: Image.asset(
+                          'lib/assets/images/icon_like.png',
+                          width: 20,
+                          color: isLiked ? Colors.blue : null,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '(${myFeedback!.likes.length})',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _muted,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      GestureDetector(
+                        onTap: () async {
+                          await feedbackService
+                              .toggleDislikeFeedback(widget.feedback.id);
+                          _checkUserReaction();
+                        },
+                        child: Image.asset(
+                          'lib/assets/images/icon_dislike.png',
+                          width: 20,
+                          color: isDisliked ? Colors.red : null,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '(${myFeedback!.dislikes.length})',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _muted,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (canShowButtons) ...[
+                        _pillButton(
+                          label: 'Editar',
+                          color: _accent,
+                          background: const Color(0xFFF7F1FF),
+                          borderColor: const Color(0xFFE0D0FF),
+                          onTap: () async {
+                            final updatedFeedback =
+                                await showDialog<AvaliacoesModel>(
+                              context: context,
+                              builder: (context) {
+                                return Dialog(
+                                  child: AvaliacoesPage(
+                                    space: space!,
+                                    feedback: widget.feedback,
+                                  ),
+                                );
+                              },
+                            );
+                            if (updatedFeedback != null) {
+                              setState(() {
+                                myFeedback = updatedFeedback;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _pillButton(
+                          label: 'Excluir',
+                          color: _danger,
+                          background: const Color(0xFFFFF0F3),
+                          borderColor: const Color(0xFFFFD0D9),
+                          onTap: () async {
+                            showDeleteConfirmationDialog(context, () async {
+                              await AvaliacoesService()
+                                  .deleteFeedbackByCondition(
+                                widget.feedback.id,
+                                FirebaseAuth.instance.currentUser!.uid,
+                              );
+
+                              await ReservaService().updateHasReview(
+                                  widget.feedback.reservationId, false);
+
+                              widget.onDelete();
+                            });
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
           );
   }
 

@@ -5,6 +5,7 @@ import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/new_space_register_vm.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/semana_e_horas.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/textfield.dart';
+import 'package:festou/src/features/register/space/widgets/register_step_ui.dart';
 import 'package:festou/src/helpers/helpers.dart';
 import 'package:festou/src/helpers/keys.dart';
 
@@ -39,173 +40,57 @@ class _PrecoState extends ConsumerState<Preco> {
     //final state = spaceRegister.getState();
 
     return Scaffold(
-      backgroundColor: const Color(0xffF8F8F8),
-      appBar: AppBar(
-        backgroundColor: const Color(0xffF8F8F8),
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 18.0),
-          child: Container(
-            decoration: BoxDecoration(
-              //color: Colors.white.withOpacity(0.7),
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.5),
-                  spreadRadius: 2,
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              child: const Icon(
-                Icons.arrow_back,
-                color: Colors.black,
-              ),
-            ),
-          ),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'Cadastro de espaço',
-          style: TextStyle(
-              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
-        ),
-        elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 38.0, vertical: 20),
+      backgroundColor: RegisterUi.bg,
+      appBar: registerAppBar('Cadastro de espaço'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              children: [
-                const Text(
-                  'Agora, determine seu preço por hora:',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: Color(0xff4300B1),
-                  ),
-                ),
-                const SizedBox(
-                  height: 19,
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 27),
-                  child: Text(
-                    'Você poderá alterá-lo quando quiser, porém sendo mantido o valor que estava em vigor no momento dos contratos que já foram firmados.',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  height: 45,
-                ),
-                myRow(
-                  inputFormatters: [
-                    CurrencyTextInputFormatter.currency(
-                      locale: 'pt-BR',
-                      symbol: 'R\$',
-                    )
-                  ],
-                  onlyNumber: true,
-                  // prefix: 'R\$ ',
-                  validator: spaceRegister.validateBairro(),
-                  label: 'Preço do espaço',
-                  controller: precoEC,
-                ),
+            const RegisterTitle('Agora, determine seu preço por hora:'),
+            const SizedBox(height: 10),
+            const RegisterSubtitle(
+              'Você poderá alterá-lo quando quiser, porém sendo mantido o valor que estava em vigor no momento dos contratos que já foram firmados.',
+            ),
+            const SizedBox(height: 28),
+            myRow(
+              inputFormatters: [
+                CurrencyTextInputFormatter.currency(
+                  locale: 'pt-BR',
+                  symbol: 'R\$',
+                )
               ],
+              onlyNumber: true,
+              // prefix: 'R\$ ',
+              validator: spaceRegister.validateBairro(),
+              label: 'Preço do espaço',
+              controller: precoEC,
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 38.0, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              key: Keys.k8creenButton,
-              onTap: () {
-                final formattedPrice =
-                    transformarParaFormatoDecimal2(precoEC.text);
-                final result = spaceRegister.validatePreco(
-                  formattedPrice,
-                );
-                if (result) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const SemanaEHoras(),
-                    ),
-                  );
-                } else {
-                  Messages.showInfo('Defina o preço por hora!', context);
-                }
-              },
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                alignment: Alignment.center,
-                height: 35,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(50),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xff9747FF),
-                      Color(0xff44300b1),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
+      bottomNavigationBar: RegisterBottomBar(
+        primary: RegisterPrimaryButton(
+          key: Keys.k8creenButton,
+          label: 'Avançar',
+          onTap: () {
+            final formattedPrice = transformarParaFormatoDecimal2(precoEC.text);
+            final result = spaceRegister.validatePreco(
+              formattedPrice,
+            );
+            if (result) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SemanaEHoras(),
                 ),
-                child: const Text(
-                  'Avançar',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(
-              height: 9,
-            ),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                alignment: Alignment.center,
-                height: 35,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(50),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xff9747FF),
-                      Color(0xff44300b1),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: const Text(
-                  'Voltar',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
+              );
+            } else {
+              Messages.showInfo('Defina o preço por hora!', context);
+            }
+          },
         ),
+        onBack: () => Navigator.pop(context),
       ),
     );
   }

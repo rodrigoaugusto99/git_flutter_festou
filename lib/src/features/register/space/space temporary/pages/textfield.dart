@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:festou/src/helpers/keys.dart';
 
+OutlineInputBorder _fieldBorder(Color color, {double width = 1.0}) {
+  return OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14.0),
+    borderSide: BorderSide(color: color, width: width),
+  );
+}
+
 Widget myRow({
   required String label,
   required TextEditingController controller,
@@ -15,10 +22,16 @@ Widget myRow({
   List<TextInputFormatter>? inputFormatters,
 }) {
   return Container(
-    //  padding: const EdgeInsets.symmetric(v: 10),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(14),
       color: Colors.white,
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF6100FF).withOpacity(0.06),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
     ),
     child: TextFormField(
       key: Keys.kTextFormField,
@@ -30,52 +43,46 @@ Widget myRow({
       controller: controller,
       inputFormatters: inputFormatters,
       maxLines: maxLines, //
+      cursorColor: const Color(0xFF6100FF),
       style: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 15,
-        color: enabled ? Colors.black : Colors.grey,
+        fontWeight: FontWeight.w500,
+        color: enabled ? const Color(0xFF1C1426) : const Color(0xFF8A8096),
         overflow: TextOverflow.ellipsis,
       ),
       decoration: InputDecoration(
+        filled: true,
+        fillColor: enabled ? Colors.white : const Color(0xFFF3EEF9),
         floatingLabelBehavior:
             alwaysOnTop ? FloatingLabelBehavior.always : null,
         labelStyle: const TextStyle(
-          color: Colors.black,
-          fontSize: 15,
+          fontFamily: 'Inter',
+          color: Color(0xFF8A8096),
+          fontSize: 14,
+        ),
+        floatingLabelStyle: const TextStyle(
+          fontFamily: 'Inter',
+          color: Color(0xFF6100FF),
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
         ),
         contentPadding: const EdgeInsets.symmetric(
-          vertical: 12.0,
-          horizontal: 5.0,
+          vertical: 14.0,
+          horizontal: 16.0,
         ),
         prefixText: prefix,
-        prefixStyle: const TextStyle(color: Color(0xff4300B1)),
+        prefixStyle: const TextStyle(
+          fontFamily: 'Inter',
+          color: Color(0xFF6100FF),
+        ),
         label: Text(label),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.0),
-          borderSide: const BorderSide(
-            color: Colors.black,
-            width: 1.0,
-          ),
-        ),
-        disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.0),
-          borderSide: const BorderSide(
-            color: Colors.white,
-            width: 1.0,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.0),
-          borderSide: const BorderSide(
-            color: Colors.white,
-            width: 1.0,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.0),
-          borderSide: const BorderSide(
-            color: Colors.white,
-          ),
-        ),
+        border: _fieldBorder(const Color(0xFFE8DFF8)),
+        disabledBorder: _fieldBorder(const Color(0xFFE8DFF8)),
+        enabledBorder: _fieldBorder(const Color(0xFFE8DFF8)),
+        focusedBorder: _fieldBorder(const Color(0xFF7C3AED), width: 1.5),
+        errorBorder: _fieldBorder(const Color(0xFFE5484D)),
+        focusedErrorBorder: _fieldBorder(const Color(0xFFE5484D), width: 1.5),
       ),
     ),
   );

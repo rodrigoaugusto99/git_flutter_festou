@@ -31,10 +31,10 @@ class _MyLastSeenSpacesState extends State<MyLastSeenSpaces> {
                     Text(
                       'Últimos vistos',
                       style: TextStyle(
-                        fontFamily: 'RedHatDisplay',
+                        fontFamily: 'Inter',
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
                         color: Color(0xFF1C1426),
                       ),
                     ),
@@ -98,10 +98,10 @@ class _MyLastSeenSpacesState extends State<MyLastSeenSpaces> {
                   Text(
                     'Últimos vistos',
                     style: TextStyle(
-                      fontFamily: 'RedHatDisplay',
+                      fontFamily: 'Inter',
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
                       color: Color(0xFF1C1426),
                     ),
                   ),

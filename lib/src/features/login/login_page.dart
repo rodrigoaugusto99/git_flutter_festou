@@ -1,10 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:festou/src/core/ui/constants.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/login/login_state.dart';
 import 'package:festou/src/features/login/login_vm.dart';
-import 'package:glassmorphism/glassmorphism.dart';
 import 'forgot_password_page.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -15,6 +16,10 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   final emailEC = TextEditingController();
   final passwordEC = TextEditingController();
   final formKey = GlobalKey<FormState>();
@@ -28,6 +33,129 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     emailEC.dispose();
     passwordEC.dispose();
     super.dispose();
+  }
+
+  bool validateEmail(String? value) {
+    if (value == null || value.isEmpty) {
+      Messages.showError('Insira um e-mail', context);
+      return false;
+    }
+
+    final emailRegExp = RegExp(
+      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+    );
+
+    if (!emailRegExp.hasMatch(value)) {
+      Messages.showError('E-mail inválido', context);
+      return false;
+    }
+
+    return true;
+  }
+
+  bool validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      Messages.showError('Insira sua senha', context);
+      return false;
+    }
+    return true;
+  }
+
+  Widget _inputField({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+    bool obscure = false,
+    Widget? suffix,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: TextFormField(
+        controller: controller,
+        obscureText: obscure,
+        onTapOutside: (_) => FocusScope.of(context).unfocus(),
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: _ink,
+        ),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: _muted,
+          ),
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          prefixIcon: Icon(icon, color: _accent, size: 20),
+          suffixIcon: suffix,
+        ),
+      ),
+    );
+  }
+
+  Widget _primaryButton({
+    required String label,
+    required VoidCallback? onTap,
+    bool loading = false,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: loading ? null : onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          height: 50,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.28),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Center(
+            child: loading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.2,
+                    ),
+                  )
+                : Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -58,12 +186,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           });
           break;
         case LoginState(status: LoginStateStatus.userLogin):
-          // if (isTest) {
-          //   Navigator.of(context)
-          //       .pushNamedAndRemoveUntil('/home', (route) => false);
-          // } else {
-
-          // }
           Navigator.of(context)
               .pushNamedAndRemoveUntil('/emailVerification', (route) => false);
           _isLoggingIn = false;
@@ -71,422 +193,281 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             isLoading = false;
           });
           break;
-        //changeProviderDialog(dialogMessage);
       }
     });
 
-    bool validateEmail(String? value) {
-      if (value == null || value.isEmpty) {
-        // return 'Insira um email';
-        //todo> chamar message
-        Messages.showError('Insira um e-mail', context);
-        return false;
-      }
-
-      // Regex para validar o formato do email
-      RegExp emailRegExp = RegExp(
-        r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-      );
-
-      if (!emailRegExp.hasMatch(value)) {
-        // return 'Email inválido';
-        Messages.showError('E-mail inválido', context);
-        return false;
-        //todo: chamar
-      }
-
-      return true; // Email válido
-    }
-
-    bool validatePassword(String? value) {
-      if (value == null || value.isEmpty) {
-        // return 'Insira um email';
-        //todo> chamar message
-        Messages.showError('Insira sua senha', context);
-        return false;
-      }
-
-      // Regex para validar o formato do email
-      // RegExp emailRegExp = RegExp(
-      //   r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-      // );
-
-      // if (!emailRegExp.hasMatch(value)) {
-      //   // return 'Email inválido';
-      //   Messages.showError('Email inválido', context);
-      //   return false;
-      //   //todo: chamar
-      // }
-
-      return true; // Email válido
-    }
-
-    final double screenHeight = MediaQuery.of(context).size.height;
-    final double screenWidth = MediaQuery.of(context).size.width;
-
-    final double logoTop = (54 / 732) * screenHeight;
-    final double logoLeft = (81 / 412) * screenWidth;
-    final double logoHeight = (336 / 732) * screenHeight;
-    final double logoWidth = (250 / 412) * screenWidth;
-
-    final double glassTop = (369 / 732) * screenHeight;
-    final double glassLeft = (36 / 412) * screenWidth;
-    final double glassHeight = (333 / 732) * screenHeight;
-    final double glassWidth = (340 / 412) * screenWidth;
-
-    final double emailFieldWidth = (291 / 412) * screenWidth;
-    final double emailFieldHeight = (39 / 732) * screenHeight;
-
-    final double passwordFieldWidth = (291 / 412) * screenWidth;
-    final double passwordFieldHeight = (39 / 732) * screenHeight;
-
-    final double loginButtonWidth = (202 / 412) * screenWidth;
-    final double loginButtonHeight = (37 / 732) * screenHeight;
-
-    final double googleLoginButtonWidth = (202 / 412) * screenWidth;
-    final double googleLoginButtonHeight = (37 / 732) * screenHeight;
-
-    final double googleLogoWidth = (23 / 412) * screenWidth;
-    final double googleLogoHeight = (23 / 412) * screenHeight;
-
-    final double dividerWidth = (115 / 412) * screenWidth;
-
     return Scaffold(
-      body: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Container(
-            height: MediaQuery.of(context).size.height,
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(ImageConstants.loginBackground),
-                fit: BoxFit.cover,
-              ),
+      backgroundColor: const Color(0xFF5B2B99),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              ImageConstants.loginBackground,
+              fit: BoxFit.cover,
             ),
-            child: Stack(
-              children: [
-                // logo
-                Positioned(
-                  width: logoWidth,
-                  height: logoHeight,
-                  top: logoTop,
-                  left: logoLeft,
-                  child: Image.asset(
-                    ImageConstants.festouLogo,
-                  ),
-                ),
-                //glass
-                Positioned(
-                  top: glassTop,
-                  left: glassLeft,
-                  child: GlassmorphicContainer(
-                    width: glassWidth,
-                    height: glassHeight,
-                    borderRadius: 20,
-                    blur: 1,
-                    border: 0,
-                    linearGradient: const LinearGradient(
-                      colors: [
-                        Color.fromRGBO(0, 0, 0, 0.35),
-                        Colors.transparent,
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderGradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.fromRGBO(0, 0, 0, 0),
-                        Color.fromRGBO(0, 0, 0, 0),
-                      ],
-                    ),
-                    child: Align(
-                      child: Column(
-                        children: [
-                          // email textfield
-                          SizedBox(
-                            height: screenHeight * 0.022,
-                          ),
-                          Container(
-                            width: emailFieldWidth,
-                            height: emailFieldHeight,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(50.0),
-                            ),
-                            child: TextFormField(
-                              style: const TextStyle(fontSize: 14.0),
-                              controller: emailEC,
-                              onTapOutside: (_) =>
-                                  FocusScope.of(context).unfocus(),
-                              decoration: const InputDecoration(
-                                hintText: 'E-mail',
-                                hintStyle: TextStyle(fontSize: 14),
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsetsDirectional.all(11),
-                                prefixIcon:
-                                    Icon(Icons.email, color: Colors.grey),
-                                alignLabelWithHint:
-                                    true, // Mantém alinhamento do hint
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: screenHeight * 0.02),
-                          Container(
-                            width: passwordFieldWidth,
-                            height: passwordFieldHeight,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(50.0),
-                            ),
-                            child: TextFormField(
-                              style: const TextStyle(fontSize: 14.0),
-                              obscureText: !isVisible,
-                              controller: passwordEC,
-                              decoration: InputDecoration(
-                                hintText: 'Senha',
-                                hintStyle: const TextStyle(fontSize: 14),
-                                border: InputBorder.none,
-                                contentPadding:
-                                    const EdgeInsetsDirectional.all(11),
-                                prefixIcon:
-                                    const Icon(Icons.lock, color: Colors.grey),
-                                suffixIcon: GestureDetector(
-                                  onTap: () =>
-                                      setState(() => isVisible = !isVisible),
-                                  child: Icon(isVisible
-                                      ? Icons.visibility
-                                      : Icons.visibility_off),
-                                ),
-                                alignLabelWithHint:
-                                    true, // Mantém alinhamento do hint
-                              ),
-                            ),
-                          ),
+          ),
+          SafeArea(
+          child: Form(
+            key: formKey,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final shortScreen = constraints.maxHeight < 720;
+                final logoWidth = shortScreen
+                    ? constraints.maxWidth * 0.52
+                    : constraints.maxWidth * 0.60;
 
-                          SizedBox(
-                            height: screenHeight * 0.02,
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Padding(
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 36,
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(height: shortScreen ? 8 : 20),
+                        Image.asset(
+                          ImageConstants.festouLogo,
+                          width: logoWidth,
+                          fit: BoxFit.contain,
+                        ),
+                        SizedBox(height: shortScreen ? 18 : 28),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                            child: Container(
+                              width: double.infinity,
                               padding:
-                                  EdgeInsets.only(right: screenWidth * 0.1),
-                              child: InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) {
-                                        return const ForgotPasswordPage();
-                                      },
-                                    ),
-                                  );
-                                },
-                                child: const Text(
-                                  'Esqueci minha senha',
-                                  style: TextStyle(
-                                    //fontFamily: ,
-                                    color: Color.fromARGB(255, 255, 255, 255),
-                                    fontWeight: FontWeight.w400,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // sign in button
-                          SizedBox(
-                            height: screenHeight * 0.022,
-                          ),
-                          InkWell(
-                            onTap: () {
-                              bool isEmailValid = validateEmail(emailEC.text);
-                              if (!isEmailValid) return;
-                              bool isPasswordValid =
-                                  validatePassword(passwordEC.text);
-                              if (!isPasswordValid) return;
-                              setState(() {
-                                isLoading = true;
-                              });
-                              loginVM.validateForm(
-                                context,
-                                formKey,
-                                emailEC,
-                                passwordEC,
-                              );
-                            },
-                            child: Container(
-                              width: loginButtonWidth,
-                              height: loginButtonHeight,
+                                  const EdgeInsets.fromLTRB(18, 20, 18, 18),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xff9747FF),
-                                    Color(0xff4300B1),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                    50), // Borda arredondada
-                              ),
-                              child: Center(
-                                child: isLoading
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Text(
-                                        'LOGIN',
-                                        style: TextStyle(
-                                            color: Colors.white, // Cor do texto
-                                            fontSize: 12, // Tamanho do texto
-                                            fontWeight: FontWeight
-                                                .w400 // Estilo de texto em negrito
-                                            ),
-                                      ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            height: screenHeight * 0.02,
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text(
-                                'Não tem conta?',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w400,
-                                  color: Colors.white,
+                                borderRadius: BorderRadius.circular(22),
+                                color: Colors.black.withOpacity(0.28),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.18),
                                 ),
                               ),
-                              InkWell(
-                                onTap: () => Navigator.of(context)
-                                    .pushNamed('/register/user'),
-                                child: const Text(
-                                  ' Cadastre-se',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: Color(0xffC08FFF),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(
-                            height: screenHeight * 0.022,
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: dividerWidth,
-                                child: const Divider(
-                                  thickness: 1,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 10.0),
-                                child: Text(
-                                  'OU',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: dividerWidth,
-                                child: const Divider(
-                                  thickness: 1,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(
-                            height: screenHeight * 0.025,
-                          ),
-                          InkWell(
-                            onTap: _isLoggingIn
-                                ? null // Desativa o clique se já estiver processando
-                                : () async {
-                                    setState(() {
-                                      _isLoggingIn =
-                                          true; // Bloqueia novos cliques
-                                    });
-
-                                    try {
-                                      await loginVM.loginWithGoogle(
-                                          context); // Aguarda o login ser concluído
-                                    } catch (e) {
-                                      Messages.showError(
-                                          "Erro ao logar com Google: $e",
-                                          context);
-                                    } finally {
-                                      setState(() {
-                                        _isLoggingIn =
-                                            false; // Só libera o botão após conclusão
-                                      });
-                                    }
-                                  },
-                            child: Container(
-                              width: googleLoginButtonWidth,
-                              height: googleLoginButtonHeight,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xff9747FF),
-                                    Color(0xff4300B1),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                    10), // Borda arredondada
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Image.asset(
-                                    ImageConstants.googleLogo,
-                                    width: googleLogoWidth,
-                                    height: googleLogoHeight * screenHeight,
+                                  _inputField(
+                                    controller: emailEC,
+                                    hint: 'E-mail',
+                                    icon: Icons.email_outlined,
                                   ),
-                                  SizedBox(
-                                    width: screenWidth * 0.03,
+                                  const SizedBox(height: 12),
+                                  _inputField(
+                                    controller: passwordEC,
+                                    hint: 'Senha',
+                                    icon: Icons.lock_outline_rounded,
+                                    obscure: !isVisible,
+                                    suffix: IconButton(
+                                      onPressed: () => setState(
+                                          () => isVisible = !isVisible),
+                                      icon: Icon(
+                                        isVisible
+                                            ? Icons.visibility_rounded
+                                            : Icons.visibility_off_rounded,
+                                        color: _muted,
+                                        size: 20,
+                                      ),
+                                    ),
                                   ),
-                                  const Text(
-                                    'LOGIN COM O GOOGLE',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w400,
+                                  const SizedBox(height: 8),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                const ForgotPasswordPage(),
+                                          ),
+                                        );
+                                      },
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: const Color(0xFFD8C4FF),
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: const Text(
+                                        'Esqueci minha senha',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _primaryButton(
+                                    label: 'Entrar',
+                                    loading: isLoading,
+                                    onTap: () {
+                                      final isEmailValid =
+                                          validateEmail(emailEC.text);
+                                      if (!isEmailValid) return;
+                                      final isPasswordValid =
+                                          validatePassword(passwordEC.text);
+                                      if (!isPasswordValid) return;
+                                      setState(() => isLoading = true);
+                                      loginVM.validateForm(
+                                        context,
+                                        formKey,
+                                        emailEC,
+                                        passwordEC,
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Não tem conta?',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color:
+                                              Colors.white.withOpacity(0.9),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.of(context)
+                                            .pushNamed('/register/user'),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: _accent,
+                                          padding:
+                                              const EdgeInsets.only(left: 4),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: const Text(
+                                          'Cadastre-se',
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Divider(
+                                          color:
+                                              Colors.white.withOpacity(0.45),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10),
+                                        child: Text(
+                                          'OU',
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            color:
+                                                Colors.white.withOpacity(0.9),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Divider(
+                                          color:
+                                              Colors.white.withOpacity(0.45),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: _isLoggingIn
+                                          ? null
+                                          : () async {
+                                              setState(() {
+                                                _isLoggingIn = true;
+                                              });
+
+                                              try {
+                                                await loginVM
+                                                    .loginWithGoogle(context);
+                                              } catch (e) {
+                                                Messages.showError(
+                                                  'Erro ao logar com Google: $e',
+                                                  context,
+                                                );
+                                              } finally {
+                                                setState(() {
+                                                  _isLoggingIn = false;
+                                                });
+                                              }
+                                            },
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Ink(
+                                        height: 50,
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          color: Colors.white,
+                                          border: Border.all(
+                                            color: const Color(0xFFE0D0FF),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Image.asset(
+                                              ImageConstants.googleLogo,
+                                              width: 20,
+                                              height: 20,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              _isLoggingIn
+                                                  ? 'Conectando...'
+                                                  : 'Continuar com Google',
+                                              style: const TextStyle(
+                                                fontFamily: 'Inter',
+                                                color: _ink,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -24,16 +24,29 @@ class CancelReservationDialog extends StatefulWidget {
 }
 
 class _CancelReservationDialogState extends State<CancelReservationDialog> {
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+  static const _danger = Color(0xFFFF4D6D);
+
   final TextEditingController inputController = TextEditingController();
   final TextEditingController reasonController = TextEditingController();
   String? inputErrorText;
   String? reasonErrorText;
   bool isGoogleProvider = false;
+  bool isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
     checkAuthProvider();
+  }
+
+  @override
+  void dispose() {
+    inputController.dispose();
+    reasonController.dispose();
+    super.dispose();
   }
 
   Future<void> checkAuthProvider() async {
@@ -61,7 +74,7 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
           throw AuthError(message: 'E-mail inválido!');
         }
       } else {
-        AuthCredential credential = EmailAuthProvider.credential(
+        final credential = EmailAuthProvider.credential(
           email: user.email!,
           password: inputController.text,
         );
@@ -82,137 +95,254 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
     }
   }
 
+  Future<void> _confirm() async {
+    final input = inputController.text;
+    final reason = reasonController.text;
+
+    bool hasError = false;
+    if (input.isEmpty) {
+      inputErrorText = isGoogleProvider
+          ? 'Por favor, insira seu e-mail.'
+          : 'Por favor, insira sua senha.';
+      hasError = true;
+    } else {
+      inputErrorText = null;
+    }
+
+    if (reason.isEmpty) {
+      reasonErrorText = 'Por favor, insira o motivo do cancelamento.';
+      hasError = true;
+    } else {
+      reasonErrorText = null;
+    }
+
+    if (hasError) {
+      setState(() {});
+      return;
+    }
+
+    setState(() => isSubmitting = true);
+
+    try {
+      await validateInput();
+      Navigator.of(context).pop(reason);
+      await ReservaService()
+          .cancelReservation(widget.reservation.id!, reason);
+
+      widget.onReservationCancelled?.call();
+      Messages.showSuccess('Reserva cancelada com sucesso!', context);
+    } on AuthError catch (e) {
+      inputErrorText = e.message;
+      setState(() => isSubmitting = false);
+    } catch (_) {
+      setState(() => isSubmitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Lottie.asset(
-                  'lib/assets/animations/warning.json',
-                  width: 80,
-                  height: 80,
-                  repeat: true,
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Cancelar reserva',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Lottie.asset(
+                    'lib/assets/animations/warning.json',
+                    width: 56,
+                    height: 56,
+                    repeat: true,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isGoogleProvider
-                  ? "Confirme seu e-mail para cancelar a reserva."
-                  : "Tem certeza que deseja cancelar a reserva? Insira sua senha e o motivo do cancelamento para confirmar.",
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              //height: 90,
-              child: isGoogleProvider
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: TextFormField(
-                        controller: inputController,
-                        decoration: InputDecoration(
-                          labelText: "E-mail",
-                          labelStyle: const TextStyle(
-                            color: Color(0XFF4300B1),
-                            fontSize: 13,
-                          ),
-                          border: const OutlineInputBorder(),
-                          errorText: inputErrorText,
-                        ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Cancelar reserva',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
                       ),
-                    )
-                  : PasswordField(
-                      controller: inputController,
-                      label: 'Senha',
-                      errorText: inputErrorText,
                     ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              //height: 90,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: TextFormField(
-                  controller: reasonController,
-                  decoration: InputDecoration(
-                    labelText: "Motivo do Cancelamento",
-                    labelStyle: const TextStyle(
-                      color: Color(0XFF4300B1),
-                      fontSize: 13,
-                    ),
-                    border: const OutlineInputBorder(),
-                    errorText: reasonErrorText,
                   ),
-                  maxLength: 200,
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isGoogleProvider
+                    ? 'Confirme seu e-mail e informe o motivo para cancelar a reserva.'
+                    : 'Confirme sua senha e o motivo do cancelamento para continuar.',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  height: 1.45,
+                  color: _muted,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              if (isGoogleProvider)
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFE8DFF8)),
+                  ),
+                  child: TextFormField(
+                    controller: inputController,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: _ink,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'E-mail',
+                      labelStyle: const TextStyle(
+                        fontFamily: 'Inter',
+                        color: _muted,
+                        fontSize: 13,
+                      ),
+                      errorText: inputErrorText,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                PasswordField(
+                  controller: inputController,
+                  label: 'Senha',
+                  errorText: inputErrorText,
+                ),
+              const SizedBox(height: 12),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFE8DFF8)),
+                ),
+                child: TextFormField(
+                  controller: reasonController,
+                  maxLength: 200,
+                  maxLines: 3,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: _ink,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Motivo do cancelamento',
+                    alignLabelWithHint: true,
+                    labelStyle: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: _muted,
+                      fontSize: 13,
+                    ),
+                    errorText: reasonErrorText,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Ink(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: Colors.white,
+                            border:
+                                Border.all(color: const Color(0xFFE0D0FF)),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'Voltar',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                color: _accent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: isSubmitting ? null : _confirm,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Ink(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: _danger,
+                            boxShadow: [
+                              BoxShadow(
+                                color: _danger.withOpacity(0.25),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: isSubmitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Confirmar',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-          child: const Text('Cancelar'),
-        ),
-        TextButton(
-          onPressed: () async {
-            final input = inputController.text;
-            final reason = reasonController.text;
-
-            bool hasError = false;
-            if (input.isEmpty) {
-              inputErrorText = isGoogleProvider
-                  ? 'Por favor, insira seu e-mail.'
-                  : 'Por favor, insira sua senha.';
-              hasError = true;
-            } else {
-              inputErrorText = null;
-            }
-
-            if (reason.isEmpty) {
-              reasonErrorText = 'Por favor, insira o motivo do cancelamento.';
-              hasError = true;
-            } else {
-              reasonErrorText = null;
-            }
-
-            if (hasError) {
-              setState(() {});
-              return;
-            }
-
-            try {
-              await validateInput();
-              Navigator.of(context).pop(reason);
-              await ReservaService()
-                  .cancelReservation(widget.reservation.id!, reason);
-
-              // Atualiza a lista chamando o callback
-              widget.onReservationCancelled?.call();
-
-              Messages.showSuccess('Reserva cancelada com sucesso!', context);
-            } on AuthError catch (e) {
-              inputErrorText = e.message;
-              setState(() {});
-            }
-          },
-          child: const Text("Confirmar"),
-        ),
-      ],
     );
   }
 }

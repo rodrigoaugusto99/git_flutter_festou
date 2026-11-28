@@ -62,7 +62,7 @@ class _AppBarMenuSpaceTypesState extends ConsumerState<AppBarHome> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'RedHatDisplay',
-                          fontSize: 22,
+                          fontSize: 24,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.4,
                           color: Color(0xFF1C1426),

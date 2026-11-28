@@ -4,6 +4,7 @@ import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/descricao.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/new_space_register_vm.dart';
 import 'package:festou/src/features/register/space/space%20temporary/pages/textfield.dart';
+import 'package:festou/src/features/register/space/widgets/register_step_ui.dart';
 import 'package:festou/src/helpers/keys.dart';
 
 class Titulo extends ConsumerStatefulWidget {
@@ -28,163 +29,48 @@ class _TituloState extends ConsumerState<Titulo> {
   Widget build(BuildContext context) {
     final spaceRegister = ref.watch(newSpaceRegisterVmProvider.notifier);
     return Scaffold(
-      backgroundColor: const Color(0xffF8F8F8),
-      appBar: AppBar(
-        backgroundColor: const Color(0xffF8F8F8),
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 18.0),
-          child: Container(
-            decoration: BoxDecoration(
-              //color: Colors.white.withOpacity(0.7),
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.5),
-                  spreadRadius: 2,
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              child: const Icon(
-                Icons.arrow_back,
-                color: Colors.black,
-              ),
-            ),
-          ),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'Cadastro de espaço',
-          style: TextStyle(
-              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
-        ),
-        elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 38.0, vertical: 20),
+      backgroundColor: RegisterUi.bg,
+      appBar: registerAppBar('Cadastro de espaço'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              children: [
-                const Text(
-                  'Agora vamos dar um nome ao seu espaço:',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: Color(0xff4300B1),
-                  ),
-                ),
-                const SizedBox(
-                  height: 19,
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 27),
-                  child: Text(
-                    'Títulos curtos funcionam melhor. Mas não se preocupe, você pode fazer alterações depois.',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  height: 45,
-                ),
-                myRow(
-                  validator: spaceRegister.validateBairro(),
-                  label: 'Nome do espaço',
-                  controller: tituloEC,
-                ),
-              ],
+            const RegisterTitle('Agora vamos dar um nome ao seu espaço:'),
+            const SizedBox(height: 10),
+            const RegisterSubtitle(
+              'Títulos curtos funcionam melhor. Mas não se preocupe, você pode fazer alterações depois.',
+            ),
+            const SizedBox(height: 28),
+            myRow(
+              validator: spaceRegister.validateBairro(),
+              label: 'Nome do espaço',
+              controller: tituloEC,
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 38.0, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              key: Keys.k6ScreenButton,
-              onTap: () {
-                final result = spaceRegister.validateTitulo(
-                  tituloEC.text,
-                );
-                if (result) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const Descricao(),
-                    ),
-                  );
-                } else {
-                  Messages.showInfo('Defina um nome para o espaço!', context);
-                }
-              },
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                alignment: Alignment.center,
-                height: 35,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(50),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xff9747FF),
-                      Color(0xff44300b1),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
+      bottomNavigationBar: RegisterBottomBar(
+        primary: RegisterPrimaryButton(
+          key: Keys.k6ScreenButton,
+          label: 'Avançar',
+          onTap: () {
+            final result = spaceRegister.validateTitulo(
+              tituloEC.text,
+            );
+            if (result) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const Descricao(),
                 ),
-                child: const Text(
-                  'Avançar',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(
-              height: 9,
-            ),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                alignment: Alignment.center,
-                height: 35,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(50),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xff9747FF),
-                      Color(0xff44300b1),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: const Text(
-                  'Voltar',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
+              );
+            } else {
+              Messages.showInfo('Defina um nome para o espaço!', context);
+            }
+          },
         ),
+        onBack: () => Navigator.pop(context),
       ),
     );
   }

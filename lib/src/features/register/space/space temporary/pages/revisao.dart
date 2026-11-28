@@ -1,6 +1,7 @@
 import 'package:animate_do/animate_do.dart';
 import 'package:festou/src/features/bottomNavBarLocador/bottom_navbar_locador_page.dart';
 import 'package:festou/src/features/loading_indicator.dart';
+import 'package:festou/src/features/register/space/widgets/register_step_ui.dart';
 import 'package:festou/src/features/show%20spaces/my%20space%20mvvm/my_spaces_vm.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ class Revisao extends ConsumerStatefulWidget {
 
 class _RevisaoState extends ConsumerState<Revisao> {
   bool isRegistering = false;
+
   @override
   Widget build(BuildContext context) {
     final newSpaceRegister = ref.watch(newSpaceRegisterVmProvider.notifier);
@@ -60,6 +62,7 @@ class _RevisaoState extends ConsumerState<Revisao> {
             child: AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: RegisterUi.border),
               ),
               backgroundColor: Colors.white,
               title: Column(
@@ -68,28 +71,31 @@ class _RevisaoState extends ConsumerState<Revisao> {
                   BounceInDown(
                     duration: const Duration(milliseconds: 600),
                     child: const Icon(
-                      Icons.check_circle,
-                      color: Color(0xff4CAF50),
+                      Icons.check_circle_rounded,
+                      color: Color(0xFF4CAF50),
                       size: 80,
                     ),
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    "Cadastrado!",
+                    'Cadastrado!',
                     style: TextStyle(
+                      fontFamily: RegisterUi.font,
                       fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      fontWeight: FontWeight.w800,
+                      color: RegisterUi.ink,
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ],
               ),
               content: const Text(
-                "Seu espaço foi cadastrado com sucesso!",
+                'Seu espaço foi cadastrado com sucesso!',
                 style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.black54,
+                  fontFamily: RegisterUi.font,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: RegisterUi.muted,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -97,24 +103,31 @@ class _RevisaoState extends ConsumerState<Revisao> {
               actions: [
                 FadeInUp(
                   duration: const Duration(milliseconds: 300),
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 10),
-                      backgroundColor: const Color.fromARGB(255, 68, 0, 177),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(50),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: RegisterUi.primaryGradient,
                       ),
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: const Text(
-                      "OK",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).pop(),
+                          borderRadius: BorderRadius.circular(14),
+                          child: const Center(
+                            child: Text(
+                              'OK',
+                              style: TextStyle(
+                                fontFamily: RegisterUi.font,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -126,289 +139,200 @@ class _RevisaoState extends ConsumerState<Revisao> {
       );
     }
 
+    Widget section(String title, Widget child) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontFamily: RegisterUi.font,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: RegisterUi.accent,
+              ),
+            ),
+            const SizedBox(height: 6),
+            child,
+          ],
+        ),
+      );
+    }
+
+    const valueStyle = TextStyle(
+      fontFamily: RegisterUi.font,
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      color: RegisterUi.ink,
+      height: 1.4,
+    );
+
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(
-            leading: Padding(
-              padding: const EdgeInsets.only(left: 18.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  //color: Colors.white.withOpacity(0.7),
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withOpacity(0.5),
-                      spreadRadius: 2,
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: InkWell(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: const Icon(
-                    Icons.arrow_back,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ),
-            centerTitle: true,
-            title: const Text(
-              'Cadastro de espaço',
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black),
-            ),
-            elevation: 0,
-            backgroundColor: Colors.white,
-          ),
+          backgroundColor: RegisterUi.bg,
+          appBar: registerAppBar('Cadastro de espaço'),
           body: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 38.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(
-                    height: 20,
-                  ),
-                  const Text(
-                    'Resumo do cadastro:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                      color: Color(0xff4300B1),
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 20,
-                  ),
-                  const Text(
-                    'Categorias:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: Text(spaceRegisterState.selectedTypes.join(', ')),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Endereço:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Bairro: ${spaceRegisterState.bairro}'),
-                        Text('CEP: ${spaceRegisterState.cep}'),
-                        Text('Cidade: ${spaceRegisterState.cidade}'),
-                        Text('Logradouro: ${spaceRegisterState.logradouro}'),
-                        Text('Número: ${spaceRegisterState.numero}'),
-                        Text('Estado: ${spaceRegisterState.estado}'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Serviços:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: Text(spaceRegisterState.selectedServices.join(', ')),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Fotos:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child:
-                        Text('${spaceRegisterState.imageFiles.length} fotos'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Vídeos:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child:
-                        Text('${spaceRegisterState.videoFiles.length} vídeos'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Nome do espaço:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: Text(spaceRegisterState.titulo),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Descrição do espaço:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: Text(spaceRegisterState.descricao),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Preço do espaço:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: Text(
-                        'R\$ ${trocarPontoPorVirgula(spaceRegisterState.preco)}'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Calendário:',
-                    style: TextStyle(color: Color(0xff4300B1)),
-                  ),
-                  ...dayHoursMap.entries.map((entry) {
-                    final dayName = entry.key;
-                    final Hours? hours = entry.value;
-
-                    return Row(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(left: 24),
-                          child: SizedBox(width: 40, child: Text(dayName)),
-                        ),
-                        // const SizedBox(
-                        //   width: 20,
-                        // ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const RegisterTitle('Resumo do cadastro'),
+                const SizedBox(height: 8),
+                const RegisterSubtitle(
+                  'Confira os dados antes de publicar seu espaço.',
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: RegisterUi.cardDecoration(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      section(
+                        'Categorias',
                         Text(
-                          hours != null
-                              ? " - ${hours.from}h às ${hours.to}h"
-                              : " - Fechado",
+                          spaceRegisterState.selectedTypes.join(', '),
+                          style: valueStyle,
                         ),
-                      ],
-                    );
-                  }),
-                  // Padding(
-                  //   padding: const EdgeInsets.only(left: 24),
-                  //   child: Column(
-                  //     crossAxisAlignment: CrossAxisAlignment.start,
-                  //     children: [
-                  //       Text(
-                  //           'Seg - ${spaceRegisterState.days!.monday!.from}h às ${spaceRegisterState.days!.monday!.to}h'),
-                  //     ],
-                  //   ),
-                  // ),
-                  const SizedBox(
-                    height: 30,
+                      ),
+                      section(
+                        'Endereço',
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Bairro: ${spaceRegisterState.bairro}',
+                                style: valueStyle),
+                            Text('CEP: ${spaceRegisterState.cep}',
+                                style: valueStyle),
+                            Text('Cidade: ${spaceRegisterState.cidade}',
+                                style: valueStyle),
+                            Text('Logradouro: ${spaceRegisterState.logradouro}',
+                                style: valueStyle),
+                            Text('Número: ${spaceRegisterState.numero}',
+                                style: valueStyle),
+                            Text('Estado: ${spaceRegisterState.estado}',
+                                style: valueStyle),
+                          ],
+                        ),
+                      ),
+                      section(
+                        'Serviços',
+                        Text(
+                          spaceRegisterState.selectedServices.join(', '),
+                          style: valueStyle,
+                        ),
+                      ),
+                      section(
+                        'Fotos',
+                        Text(
+                          '${spaceRegisterState.imageFiles.length} fotos',
+                          style: valueStyle,
+                        ),
+                      ),
+                      section(
+                        'Vídeos',
+                        Text(
+                          '${spaceRegisterState.videoFiles.length} vídeos',
+                          style: valueStyle,
+                        ),
+                      ),
+                      section(
+                        'Nome do espaço',
+                        Text(spaceRegisterState.titulo, style: valueStyle),
+                      ),
+                      section(
+                        'Descrição',
+                        Text(spaceRegisterState.descricao, style: valueStyle),
+                      ),
+                      section(
+                        'Preço',
+                        Text(
+                          'R\$ ${trocarPontoPorVirgula(spaceRegisterState.preco)}',
+                          style: valueStyle,
+                        ),
+                      ),
+                      section(
+                        'Calendário',
+                        Column(
+                          children: dayHoursMap.entries.map((entry) {
+                            final dayName = entry.key;
+                            final Hours? hours = entry.value;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 40,
+                                    child: Text(
+                                      dayName,
+                                      style: valueStyle.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      hours != null
+                                          ? '${hours.from}h às ${hours.to}h'
+                                          : 'Fechado',
+                                      style: valueStyle.copyWith(
+                                        color: hours != null
+                                            ? RegisterUi.ink
+                                            : RegisterUi.muted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
           ),
-          bottomNavigationBar: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 38.0, vertical: 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    key: Keys.k10ScreenButton,
-                    onTap: () async {
-                      try {
-                        isRegistering = true;
-                        setState(() {});
-                        await newSpaceRegister.register();
-                        isRegistering = false;
-                        setState(() {});
+          bottomNavigationBar: RegisterBottomBar(
+            primary: RegisterPrimaryButton(
+              key: Keys.k10ScreenButton,
+              label: 'Concluir',
+              onTap: () async {
+                try {
+                  isRegistering = true;
+                  setState(() {});
+                  await newSpaceRegister.register();
+                  isRegistering = false;
+                  setState(() {});
 
-                        // 🚀 Atualiza automaticamente a lista de espaços
-                        ref.invalidate(mySpacesVmProvider);
+                  ref.invalidate(mySpacesVmProvider);
 
-                        // Redireciona o usuário após o cadastro
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const BottomNavBarLocadorPage(),
-                          ),
-                        );
-                        showSuccessDialog(context);
-                      } on Exception {
-                        return;
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 9),
-                      alignment: Alignment.center,
-                      height: 35,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(50),
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xff9747FF),
-                            Color(0xff44300b1),
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                      ),
-                      child: const Text(
-                        'Concluir',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const BottomNavBarLocadorPage(),
                     ),
-                  ),
-                  const SizedBox(
-                    height: 9,
-                  ),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 9),
-                      alignment: Alignment.center,
-                      height: 35,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(50),
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xff9747FF),
-                            Color(0xff44300b1),
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                      ),
-                      child: const Text(
-                        'Voltar',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              )),
+                  );
+                  showSuccessDialog(context);
+                } on Exception {
+                  return;
+                }
+              },
+            ),
+            onBack: () => Navigator.pop(context),
+          ),
         ),
         if (isRegistering)
-          decContainer(
-              color: Colors.black.withOpacity(0.5),
-              child: const Center(child: CustomLoadingIndicator()))
+          Container(
+            color: Colors.black.withOpacity(0.45),
+            child: const Center(child: CustomLoadingIndicator()),
+          ),
       ],
     );
   }

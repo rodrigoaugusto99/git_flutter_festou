@@ -84,6 +84,9 @@ class _ExpandableMessageState extends State<ExpandableMessage> {
     return singleEmojiRegex.hasMatch(message);
   }
 
+  Color get _textColor =>
+      widget.isCurrentUser ? Colors.white : const Color(0xFF1C1426);
+
   List<InlineSpan> _parseMessage(String message) {
     List<InlineSpan> spans = [];
     RegExp emojiRegex = RegExp(
@@ -99,8 +102,10 @@ class _ExpandableMessageState extends State<ExpandableMessage> {
         spans.add(TextSpan(
           text: match.group(0),
           style: TextStyle(
-              color: widget.isCurrentUser ? Colors.white : Colors.black,
-              fontSize: 16),
+            fontFamily: 'Inter',
+            color: _textColor,
+            fontSize: 16,
+          ),
         ));
         return '';
       },
@@ -108,8 +113,11 @@ class _ExpandableMessageState extends State<ExpandableMessage> {
         spans.add(TextSpan(
           text: text,
           style: TextStyle(
-            color: widget.isCurrentUser ? Colors.white : Colors.black,
-            fontSize: singleEmoji ? 80 : 22,
+            fontFamily: 'Inter',
+            color: _textColor,
+            fontSize: singleEmoji ? 64 : 14,
+            fontWeight: FontWeight.w500,
+            height: 1.35,
           ),
         ));
         return '';
@@ -131,7 +139,12 @@ class _ExpandableMessageState extends State<ExpandableMessage> {
               TextSpan(
                 text: "... ver mais",
                 style: TextStyle(
-                  color: widget.isCurrentUser ? Colors.white : Colors.black,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: widget.isCurrentUser
+                      ? Colors.white
+                      : const Color(0xFF7C3AED),
                 ),
                 recognizer: TapGestureRecognizer()
                   ..onTap = () {
@@ -148,7 +161,8 @@ class _ExpandableMessageState extends State<ExpandableMessage> {
           text: TextSpan(
             children: _parseMessage(message),
             style: TextStyle(
-              color: widget.isCurrentUser ? Colors.white : Colors.black,
+              fontFamily: 'Inter',
+              color: _textColor,
             ),
           ),
         );
