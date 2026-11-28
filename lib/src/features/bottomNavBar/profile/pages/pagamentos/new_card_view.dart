@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
+import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/profile_action_dialog.dart';
 import 'package:festou/src/features/widgets/custom_textformfield.dart';
 import 'package:festou/src/models/card_model.dart';
 import 'package:festou/src/models/user_model.dart';
@@ -637,94 +638,52 @@ class _NewCardViewState extends State<NewCardView> {
                       label: 'Excluir cartão',
                       onTap: () async {
                         try {
-                          await showDialog(
+                          final confirmed =
+                              await ProfileActionDialog.showConfirm(
                             context: context,
-                            builder: (BuildContext dialogContext) {
-                              return AlertDialog(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                title: const Text(
-                                  'Excluir cartão',
-                                  style: TextStyle(
-                                    fontFamily: 'RedHatDisplay',
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                content: const Text(
-                                  'Tem certeza de que deseja excluir o cartão?',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(),
-                                    child: const Text('Cancelar'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      Navigator.of(dialogContext).pop();
-
-                                      if (widget.id != null) {
-                                        final cardSnapshot =
-                                            await FirebaseFirestore.instance
-                                                .collection('users')
-                                                .doc(userModel?.docId)
-                                                .collection('cards')
-                                                .doc(widget.id)
-                                                .get();
-
-                                        if (cardSnapshot.exists) {
-                                          await cardSnapshot.reference
-                                              .delete();
-
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                  'Cartão excluído com sucesso!'),
-                                            ),
-                                          );
-
-                                          Navigator.of(context).pop('deleted');
-                                        } else {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                  'Cartão não encontrado!'),
-                                            ),
-                                          );
-                                        }
-                                      } else {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Erro: número do cartão inválido!'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    child: const Text(
-                                      'Excluir',
-                                      style: TextStyle(
-                                        color: Color(0xFFFF4D6D),
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
+                            title: 'Excluir cartão',
+                            message:
+                                'Tem certeza de que deseja excluir o cartão?',
+                            confirmLabel: 'Excluir',
+                            danger: true,
                           );
+                          if (confirmed != true) return;
+
+                          if (widget.id != null) {
+                            final cardSnapshot = await FirebaseFirestore
+                                .instance
+                                .collection('users')
+                                .doc(userModel?.docId)
+                                .collection('cards')
+                                .doc(widget.id)
+                                .get();
+
+                            if (cardSnapshot.exists) {
+                              await cardSnapshot.reference.delete();
+                              if (!mounted) return;
+                              Messages.showSuccess(
+                                'Cartão excluído com sucesso!',
+                                context,
+                              );
+                              Navigator.of(context).pop('deleted');
+                            } else {
+                              if (!mounted) return;
+                              Messages.showError(
+                                'Cartão não encontrado!',
+                                context,
+                              );
+                            }
+                          } else {
+                            Messages.showError(
+                              'Erro: número do cartão inválido!',
+                              context,
+                            );
+                          }
                         } catch (e) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text('Erro ao excluir cartão: $e')),
+                          if (!mounted) return;
+                          Messages.showError(
+                            'Erro ao excluir cartão: $e',
+                            context,
                           );
                         }
                       },

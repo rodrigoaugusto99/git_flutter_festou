@@ -14,6 +14,7 @@ import 'package:festou/src/features/space%20card/widgets/pix_page2.dart';
 import 'package:flutter/material.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/pagamentos/pagamentos.dart';
+import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/profile_action_dialog.dart';
 import 'package:festou/src/features/space%20card/widgets/constants2.dart';
 import 'package:festou/src/features/space%20card/widgets/contrato_page.dart';
 import 'package:festou/src/features/space%20card/widgets/html_page.dart';
@@ -1089,37 +1090,22 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () {
-                              showDialog(
+                            onTap: () async {
+                              final confirmed =
+                                  await ProfileActionDialog.showConfirm(
                                 context: context,
-                                builder: (BuildContext context) {
-                                  return AlertDialog(
-                                    title: const Text('Remover Cupom'),
-                                    content: const Text(
-                                        'Você tem certeza que quer remover o cupom? Se fizer isso, você terá que refazer a assinatura.'),
-                                    actions: <Widget>[
-                                      TextButton(
-                                        child: const Text('Cancelar'),
-                                        onPressed: () {
-                                          Navigator.of(context).pop();
-                                        },
-                                      ),
-                                      TextButton(
-                                        child: const Text('Remover'),
-                                        onPressed: () {
-                                          cupomModel = null;
-                                          widget.cupomModel = null;
-                                          widget.assinado = false;
-                                          widget.html = null;
-
-                                          setFuckingState();
-                                          Navigator.of(context).pop();
-                                        },
-                                      ),
-                                    ],
-                                  );
-                                },
+                                title: 'Remover cupom',
+                                message:
+                                    'Tem certeza que quer remover o cupom? Se fizer isso, você terá que refazer a assinatura.',
+                                confirmLabel: 'Remover',
+                                danger: true,
                               );
+                              if (confirmed != true) return;
+                              cupomModel = null;
+                              widget.cupomModel = null;
+                              widget.assinado = false;
+                              widget.html = null;
+                              setFuckingState();
                             },
                             child: const Padding(
                               padding: EdgeInsets.only(right: 10.0),

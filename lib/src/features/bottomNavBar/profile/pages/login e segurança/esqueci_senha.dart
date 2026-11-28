@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:festou/src/core/ui/constants.dart';
+import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/profile_action_dialog.dart';
 
 class EsqueciSenha extends StatefulWidget {
   const EsqueciSenha({super.key});
@@ -12,30 +13,24 @@ class EsqueciSenha extends StatefulWidget {
 class _EsqueciSenhaState extends State<EsqueciSenha> {
   final emailEC = TextEditingController();
 
-  // Método para enviar o link de redefinição de senha para o email digitado
   Future<void> passwordReset() async {
     try {
-      // Método do Firebase para enviar o link no email
       await FirebaseAuth.instance.sendPasswordResetEmail(email: emailEC.text);
-
-      // Mostrar um diálogo de sucesso
-      showDialog(
+      if (!mounted) return;
+      await ProfileActionDialog.showInfo(
         context: context,
-        builder: (context) {
-          return const AlertDialog(
-            content: Text('Password reset link sent! Check your email'),
-          );
-        },
+        title: 'E-mail enviado',
+        message:
+            'Link de redefinição de senha enviado! Verifique sua caixa de entrada.',
+        buttonLabel: 'Fechar',
       );
     } catch (e) {
-      // Tratar erros
-      showDialog(
+      if (!mounted) return;
+      await ProfileActionDialog.showInfo(
         context: context,
-        builder: (context) {
-          return AlertDialog(
-            content: Text(e.toString()),
-          );
-        },
+        title: 'Ops...',
+        message: 'Não foi possível enviar o link. Verifique o e-mail informado.',
+        buttonLabel: 'Fechar',
       );
     }
   }
@@ -91,8 +86,7 @@ class _EsqueciSenhaState extends State<EsqueciSenha> {
                           height: enviarButtonHeight,
                           decoration: BoxDecoration(
                             color: const Color.fromARGB(255, 13, 46, 89),
-                            borderRadius:
-                                BorderRadius.circular(50), // Borda arredondada
+                            borderRadius: BorderRadius.circular(50),
                           ),
                           child: const Align(
                             alignment: Alignment.center,
@@ -115,8 +109,7 @@ class _EsqueciSenhaState extends State<EsqueciSenha> {
                           height: voltarButtonHeight,
                           decoration: BoxDecoration(
                             color: const Color.fromARGB(255, 13, 46, 89),
-                            borderRadius:
-                                BorderRadius.circular(10), // Borda arredondada
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Text(
                             'VOLTAR',

@@ -123,39 +123,75 @@ class _SpaceFeedbacksPageAllState extends State<SpaceFeedbacksPageAll> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
+        return Dialog(
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.0),
+            borderRadius: BorderRadius.circular(22),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Ordenar por',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              RadioListTile(
-                title: const Text('Mais recentes'),
-                value: 'date',
-                groupValue: selectedOption,
-                onChanged: (value) =>
-                    _applySorting(value as String, 'Mais recentes'),
-              ),
-              RadioListTile(
-                title: const Text('Avaliações mais altas'),
-                value: 'highest',
-                groupValue: selectedOption,
-                onChanged: (value) =>
-                    _applySorting(value as String, 'Avaliações mais altas'),
-              ),
-              RadioListTile(
-                title: const Text('Avaliações mais baixas'),
-                value: 'lowest',
-                groupValue: selectedOption,
-                onChanged: (value) =>
-                    _applySorting(value as String, 'Avaliações mais baixas'),
-              ),
-            ],
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Ordenar por',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1C1426),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                RadioListTile(
+                  activeColor: const Color(0xFF7C3AED),
+                  title: const Text(
+                    'Mais recentes',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1C1426),
+                    ),
+                  ),
+                  value: 'date',
+                  groupValue: selectedOption,
+                  onChanged: (value) =>
+                      _applySorting(value as String, 'Mais recentes'),
+                ),
+                RadioListTile(
+                  activeColor: const Color(0xFF7C3AED),
+                  title: const Text(
+                    'Avaliações mais altas',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1C1426),
+                    ),
+                  ),
+                  value: 'highest',
+                  groupValue: selectedOption,
+                  onChanged: (value) =>
+                      _applySorting(value as String, 'Avaliações mais altas'),
+                ),
+                RadioListTile(
+                  activeColor: const Color(0xFF7C3AED),
+                  title: const Text(
+                    'Avaliações mais baixas',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1C1426),
+                    ),
+                  ),
+                  value: 'lowest',
+                  groupValue: selectedOption,
+                  onChanged: (value) =>
+                      _applySorting(value as String, 'Avaliações mais baixas'),
+                ),
+              ],
+            ),
           ),
         );
       },

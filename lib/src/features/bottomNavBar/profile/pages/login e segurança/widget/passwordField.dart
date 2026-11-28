@@ -24,6 +24,7 @@ class _PasswordFieldState extends State<PasswordField> {
   static const _ink = Color(0xFF1C1426);
   static const _muted = Color(0xFF8A8096);
   static const _accent = Color(0xFF7C3AED);
+  static const _danger = Color(0xFFFF4D6D);
 
   bool isPasswordVisible = false;
 
@@ -31,63 +32,97 @@ class _PasswordFieldState extends State<PasswordField> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: widget.padding, vertical: 5),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE8DFF8)),
-          boxShadow: [
-            BoxShadow(
-              color: _accent.withOpacity(0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: TextFormField(
-          validator: widget.validator,
-          controller: widget.controller,
-          obscureText: !isPasswordVisible,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w500,
-            color: _ink,
-            fontSize: 14,
-          ),
-          cursorColor: _accent,
-          decoration: InputDecoration(
-            errorText:
-                widget.errorText?.isNotEmpty == true ? widget.errorText : null,
-            labelText: widget.label,
-            labelStyle: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: _muted,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 14,
-            ),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            errorBorder: InputBorder.none,
-            focusedErrorBorder: InputBorder.none,
-            suffixIcon: IconButton(
-              icon: Icon(
-                isPasswordVisible
-                    ? Icons.visibility_off_rounded
-                    : Icons.visibility_rounded,
-                color: _accent,
-                size: 20,
+      child: FormField<String>(
+        validator: (value) {
+          if (widget.errorText?.isNotEmpty == true) return widget.errorText;
+          if (widget.validator != null) {
+            return widget.validator!(widget.controller.text);
+          }
+          return null;
+        },
+        builder: (state) {
+          final hasError = state.hasError;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white,
+                  border: Border.all(
+                    color: hasError ? _danger : const Color(0xFFE8DFF8),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _accent.withOpacity(0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: TextField(
+                  controller: widget.controller,
+                  obscureText: !isPasswordVisible,
+                  onChanged: (value) {
+                    state.didChange(value);
+                    if (state.hasError) state.validate();
+                  },
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    color: _ink,
+                    fontSize: 14,
+                  ),
+                  cursorColor: _accent,
+                  decoration: InputDecoration(
+                    labelText: widget.label,
+                    labelStyle: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: hasError ? _danger : _muted,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        isPasswordVisible
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                        color: _accent,
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        setState(
+                            () => isPasswordVisible = !isPasswordVisible);
+                      },
+                    ),
+                  ),
+                ),
               ),
-              onPressed: () {
-                setState(() => isPasswordVisible = !isPasswordVisible);
-              },
-            ),
-          ),
-        ),
+              if (hasError) ...[
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Text(
+                    state.errorText!,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _danger,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

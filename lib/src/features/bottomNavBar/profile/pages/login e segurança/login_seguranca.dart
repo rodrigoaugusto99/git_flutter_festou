@@ -8,15 +8,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:festou/src/core/providers/application_providers.dart';
+import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/login%20e%20seguran%C3%A7a/widget/patternedButton.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/login%20e%20seguran%C3%A7a/widget/passwordField.dart';
+import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/profile_action_dialog.dart';
 import 'package:festou/src/features/login/forgot_password_page.dart';
 import 'package:festou/src/services/auth_services.dart';
 import 'package:festou/src/services/user_service.dart';
 import 'package:lottie/lottie.dart';
 import 'package:validatorless/validatorless.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter/services.dart';
 
 class LoginSeguranca extends ConsumerStatefulWidget {
   const LoginSeguranca({super.key});
@@ -133,99 +134,150 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
       }
     } on FirebaseAuthException catch (e) {
       if (e.code == 'invalid-credential') {
-        await showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                contentPadding: const EdgeInsets.all(16.0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16.0),
-                ),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Lottie.asset(
-                          'lib/assets/animations/info.json',
-                          width: 100,
-                          height: 100,
-                          repeat: false,
-                        ),
-                        const Text(
-                          'Ops...',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Text('Senha atual inválida!'),
-                    )
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Fechar'),
-                  ),
-                ],
-              );
-            });
-        return false; // Retorna false se a senha for inválida
+        await ProfileActionDialog.showInfo(
+          context: context,
+          title: 'Ops...',
+          message: 'Senha atual inválida!',
+          buttonLabel: 'Fechar',
+        );
+        return false;
       } else {
-        await showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                contentPadding: const EdgeInsets.all(16.0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16.0),
-                ),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Lottie.asset(
-                          'lib/assets/animations/info.json',
-                          width: 100,
-                          height: 100,
-                          repeat: false,
-                        ),
-                        const Text(
-                          'Ops...',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Text(
-                          'Não foi possível reautenticar. Refaça o login!'),
-                    )
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Fechar'),
-                  ),
-                ],
-              );
-            });
+        await ProfileActionDialog.showInfo(
+          context: context,
+          title: 'Ops...',
+          message: 'Não foi possível reautenticar. Refaça o login!',
+          buttonLabel: 'Fechar',
+        );
         log('Erro ao reautenticar: $e');
-        return false; // Retorna false para qualquer outro erro
+        return false;
       }
     }
+  }
+
+  Future<void> _showRegisterPasswordAfterUnlink(User user) async {
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return ProfileActionDialog.shell(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Lottie.asset(
+                'lib/assets/animations/info.json',
+                width: 80,
+                height: 80,
+                repeat: false,
+              ),
+              const SizedBox(height: 8),
+              ProfileActionDialog.titleText('Cadastrar senha'),
+              const SizedBox(height: 8),
+              ProfileActionDialog.bodyText(
+                'Agora você deve cadastrar uma senha para login com e-mail.',
+              ),
+              const SizedBox(height: 16),
+              PasswordField(
+                controller: newPasswordController,
+                label: 'Nova senha',
+              ),
+              const SizedBox(height: 12),
+              PasswordField(
+                controller: confirmPasswordController,
+                label: 'Confirmar senha',
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: ProfileActionDialog.secondaryButton(
+                      label: 'Cancelar',
+                      onTap: () => Navigator.of(dialogContext).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ProfileActionDialog.primaryButton(
+                      label: 'Cadastrar',
+                      onTap: () async {
+                        final newPassword =
+                            newPasswordController.text.trim();
+                        final confirmPassword =
+                            confirmPasswordController.text.trim();
+
+                        if (newPassword.isEmpty || confirmPassword.isEmpty) {
+                          await ProfileActionDialog.showInfo(
+                            context: dialogContext,
+                            title: 'Ops...',
+                            message: 'Os campos não podem estar vazios!',
+                            buttonLabel: 'Fechar',
+                          );
+                          return;
+                        }
+                        if (newPassword.length < 6) {
+                          await ProfileActionDialog.showInfo(
+                            context: dialogContext,
+                            title: 'Ops...',
+                            message:
+                                'A senha deve conter no mínimo 6 caracteres!',
+                            buttonLabel: 'Fechar',
+                          );
+                          return;
+                        }
+                        if (newPassword != confirmPassword) {
+                          await ProfileActionDialog.showInfo(
+                            context: dialogContext,
+                            title: 'Ops...',
+                            message: 'As senhas não coincidem!',
+                            buttonLabel: 'Fechar',
+                          );
+                          return;
+                        }
+
+                        try {
+                          await user.updatePassword(newPassword);
+                          await user.unlink('google.com');
+                          if (mounted) {
+                            setState(() => displayAuthProviderList());
+                            Navigator.of(dialogContext).pop();
+                            Messages.showSuccess(
+                              'Senha cadastrada e Google desvinculado com sucesso!',
+                              context,
+                            );
+                          }
+                        } on FirebaseAuthException catch (e) {
+                          log('Erro ao cadastrar senha: ${e.code}, ${e.message}');
+                          await ProfileActionDialog.showInfo(
+                            context: dialogContext,
+                            title: 'Ops...',
+                            message:
+                                'Erro ao cadastrar senha: ${e.message ?? e.code}',
+                            buttonLabel: 'Fechar',
+                          );
+                        } catch (e) {
+                          log('Erro desconhecido ao cadastrar senha: $e');
+                          await ProfileActionDialog.showInfo(
+                            context: dialogContext,
+                            title: 'Ops...',
+                            message: 'Erro desconhecido ao cadastrar senha.',
+                            buttonLabel: 'Fechar',
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
   }
 
   Future<void> areYouSureAboutDisconnect(BuildContext context) async {
@@ -243,434 +295,37 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
       onlyGoogle = true;
     }
 
-    if (providers.contains("google.com")) {
-      // Exibe o diálogo de confirmação
-      await showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            content: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Center(
-                  child: Lottie.asset(
-                    'lib/assets/animations/warning.json',
-                    width: 80,
-                    height: 80,
-                    repeat: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Center(
-                  child: Text(
-                    'Desvinculação',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                onlyGoogle
-                    ? const Text(
-                        'O Google é seu único provedor. Se você desvincular, precisará configurar uma senha para continuar acessando sua conta.',
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black54,
-                          height: 1.5,
-                        ),
-                      )
-                    : const Text(
-                        'Tem certeza de que deseja desvincular o Google? O login só poderá ser realizado via e-mail e senha.',
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black54,
-                          height: 1.5,
-                        ),
-                      ),
-                const SizedBox(height: 30),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey[300],
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        child: const Text(
-                          'Cancelar',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton(
-                        key: Keys.kDialogConfirm,
-                        onPressed: () async {
-                          await reauthentication(user, '');
-
-                          // Abre o pop-up para cadastrar nova senha
-                          if (onlyGoogle) {
-                            final BuildContext contextPassword =
-                                Navigator.of(context).context;
-                            Navigator.of(context)
-                                .pop(); // Fecha o diálogo de confirmação
-                            await showDialog(
-                              context: contextPassword,
-                              builder: (BuildContext contextPassword) {
-                                final newPasswordController =
-                                    TextEditingController();
-                                final confirmPasswordController =
-                                    TextEditingController();
-
-                                return AlertDialog(
-                                  title: const Center(
-                                    child: Text(
-                                      'Cadastrar senha',
-                                    ),
-                                  ),
-                                  content: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Padding(
-                                        padding: EdgeInsets.only(bottom: 20),
-                                        child: Text(
-                                          "Agora você deve cadastrar uma senha para login com e-mail:",
-                                          style: TextStyle(fontSize: 14),
-                                        ),
-                                      ),
-                                      PasswordField(
-                                        controller: newPasswordController,
-                                        label: 'Nova senha',
-                                      ),
-                                      const SizedBox(height: 16),
-                                      PasswordField(
-                                        controller: confirmPasswordController,
-                                        label: 'Confirmar senha',
-                                      ),
-                                    ],
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.of(contextPassword).pop(),
-                                      child: const Text('Cancelar'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () async {
-                                        final newPassword =
-                                            newPasswordController.text.trim();
-                                        final confirmPassword =
-                                            confirmPasswordController.text
-                                                .trim();
-
-                                        if (newPassword.isEmpty ||
-                                            confirmPassword.isEmpty) {
-                                          final BuildContext contextEmpty =
-                                              Navigator.of(contextPassword)
-                                                  .context;
-                                          await showDialog(
-                                              context: contextEmpty,
-                                              builder:
-                                                  (BuildContext contextEmpty) {
-                                                return AlertDialog(
-                                                    contentPadding:
-                                                        const EdgeInsets.all(
-                                                            16.0),
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              16.0),
-                                                    ),
-                                                    content: Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Row(
-                                                          children: [
-                                                            Lottie.asset(
-                                                              'lib/assets/animations/info.json',
-                                                              width: 100,
-                                                              height: 100,
-                                                              repeat: false,
-                                                            ),
-                                                            const Text(
-                                                              'Ops...',
-                                                              style: TextStyle(
-                                                                fontSize: 20,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        const SizedBox(
-                                                            height: 8),
-                                                        const Padding(
-                                                          padding: EdgeInsets
-                                                              .symmetric(
-                                                                  horizontal:
-                                                                      16.0),
-                                                          child: Text(
-                                                              'Os campos não podem estar vazios!'),
-                                                        )
-                                                      ],
-                                                    ),
-                                                    actions: [
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.of(
-                                                                    contextEmpty)
-                                                                .pop(),
-                                                        child: const Text(
-                                                            'Fechar'),
-                                                      ),
-                                                    ]);
-                                              });
-                                          return;
-                                        }
-
-                                        if (newPassword.length < 6) {
-                                          final BuildContext
-                                              contextLessThanSix =
-                                              Navigator.of(contextPassword)
-                                                  .context;
-                                          await showDialog(
-                                              context: contextLessThanSix,
-                                              builder: (BuildContext
-                                                  contextLessThanSix) {
-                                                return AlertDialog(
-                                                    contentPadding:
-                                                        const EdgeInsets.all(
-                                                            16.0),
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              16.0),
-                                                    ),
-                                                    content: Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Row(
-                                                          children: [
-                                                            Lottie.asset(
-                                                              'lib/assets/animations/info.json',
-                                                              width: 100,
-                                                              height: 100,
-                                                              repeat: false,
-                                                            ),
-                                                            const Text(
-                                                              'Ops...',
-                                                              style: TextStyle(
-                                                                fontSize: 20,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        const SizedBox(
-                                                            height: 8),
-                                                        const Padding(
-                                                          padding: EdgeInsets
-                                                              .symmetric(
-                                                                  horizontal:
-                                                                      16.0),
-                                                          child: Text(
-                                                              'A senha deve conter no mínimo 6 caracteres!'),
-                                                        )
-                                                      ],
-                                                    ),
-                                                    actions: [
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.of(
-                                                                    contextLessThanSix)
-                                                                .pop(),
-                                                        child: const Text(
-                                                            'Fechar'),
-                                                      ),
-                                                    ]);
-                                              });
-                                          return;
-                                        }
-
-                                        if (newPassword != confirmPassword) {
-                                          final BuildContext
-                                              contextWrongPassword =
-                                              Navigator.of(contextPassword)
-                                                  .context;
-                                          await showDialog(
-                                              context: contextWrongPassword,
-                                              builder: (BuildContext
-                                                  contextWrongPassword) {
-                                                return AlertDialog(
-                                                    contentPadding:
-                                                        const EdgeInsets.all(
-                                                            16.0),
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              16.0),
-                                                    ),
-                                                    content: Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Row(
-                                                          children: [
-                                                            Lottie.asset(
-                                                              'lib/assets/animations/info.json',
-                                                              width: 100,
-                                                              height: 100,
-                                                              repeat: false,
-                                                            ),
-                                                            const Text(
-                                                              'Ops...',
-                                                              style: TextStyle(
-                                                                fontSize: 20,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        const SizedBox(
-                                                            height: 8),
-                                                        const Padding(
-                                                          padding: EdgeInsets
-                                                              .symmetric(
-                                                                  horizontal:
-                                                                      16.0),
-                                                          child: Text(
-                                                              'As senhas não coincidem!'),
-                                                        )
-                                                      ],
-                                                    ),
-                                                    actions: [
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.of(
-                                                                    contextWrongPassword)
-                                                                .pop(),
-                                                        child: const Text(
-                                                            'Fechar'),
-                                                      ),
-                                                    ]);
-                                              });
-                                          return;
-                                        }
-
-                                        try {
-                                          // Atualiza a senha do usuário
-                                          await user
-                                              .updatePassword(newPassword);
-                                          await user.unlink("google.com");
-
-                                          setState(() {
-                                            displayAuthProviderList();
-                                          });
-
-                                          Navigator.of(contextPassword).pop();
-
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                  'Senha cadastrada e Google desvinculado com sucesso!'),
-                                            ),
-                                          );
-                                        } on FirebaseAuthException catch (e) {
-                                          log('Erro ao cadastrar senha: ${e.code}, ${e.message}');
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                'Erro ao cadastrar senha: ${e.message}',
-                                              ),
-                                            ),
-                                          );
-                                        } catch (e) {
-                                          log('Erro desconhecido ao cadastrar senha: $e');
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                  'Erro desconhecido ao cadastrar senha.'),
-                                            ),
-                                          );
-                                        }
-                                      },
-                                      child: const Text('Cadastrar'),
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
-                          } else {
-                            Navigator.of(context)
-                                .pop(); // Fecha o diálogo de confirmação
-                            await user.unlink("google.com");
-
-                            setState(() {
-                              displayAuthProviderList();
-                            });
-
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Conta do Google desvinculada com sucesso!'),
-                              ),
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepPurple,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        child: const Text(
-                          'Confirmar',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    )
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    } else {
+    if (!providers.contains("google.com")) {
       log('O usuário não possui o provedor Google associado.');
+      return;
+    }
+
+    final confirmed = await ProfileActionDialog.showConfirm(
+      context: context,
+      title: 'Desvinculação',
+      message: onlyGoogle
+          ? 'O Google é seu único provedor. Se você desvincular, precisará configurar uma senha para continuar acessando sua conta.'
+          : 'Tem certeza de que deseja desvincular o Google? O login só poderá ser realizado via e-mail e senha.',
+      confirmLabel: 'Desvincular',
+      confirmKey: Keys.kDialogConfirm,
+    );
+
+    if (confirmed != true) return;
+
+    final ok = await reauthentication(user, '');
+    if (!ok) return;
+
+    if (onlyGoogle) {
+      await _showRegisterPasswordAfterUnlink(user);
+    } else {
+      await user.unlink('google.com');
+      if (mounted) {
+        setState(() => displayAuthProviderList());
+        Messages.showSuccess(
+          'Conta do Google desvinculada com sucesso!',
+          context,
+        );
+      }
     }
   }
 
@@ -707,11 +362,7 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
         await googleUser?.authentication;
 
     if (googleAuth == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Google auth failed'),
-        ),
-      );
+      Messages.showError('Falha na autenticação com o Google', context);
       throw Exception('Google auth failed');
     }
 
@@ -734,11 +385,7 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
           displayAuthProviderList();
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Conta do Google vinculada com sucesso!'),
-          ),
-        );
+        Messages.showSuccess('Conta do Google vinculada com sucesso!', context);
       }
     } on FirebaseAuthException catch (e) {
       log('Erro ao vincular conta do Google: ${e.code}, ${e.message}');
@@ -766,18 +413,10 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
           errorMessage = "Erro desconhecido ao vincular conta do Google.";
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-        ),
-      );
+      Messages.showError(errorMessage, context);
     } catch (e) {
       log('Erro desconhecido ao vincular conta do Google: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Erro desconhecido ao vincular conta do Google'),
-        ),
-      );
+      Messages.showError('Erro desconhecido ao vincular conta do Google', context);
     }
   }
 
@@ -1002,107 +641,21 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
 
                                 if (novaSenha.isEmpty ||
                                     confirmarSenha.isEmpty) {
-                                  await showDialog(
+                                  await ProfileActionDialog.showInfo(
                                     context: context,
-                                    builder: (BuildContext context) {
-                                      return AlertDialog(
-                                        contentPadding:
-                                            const EdgeInsets.all(16.0),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16.0),
-                                        ),
-                                        content: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Lottie.asset(
-                                                  'lib/assets/animations/info.json',
-                                                  width: 100,
-                                                  height: 100,
-                                                  repeat: false,
-                                                ),
-                                                const Text(
-                                                  'Ops...',
-                                                  style: TextStyle(
-                                                    fontSize: 20,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                  horizontal: 16.0),
-                                              child: Text(
-                                                  'As senhas não podem estar vazias!'),
-                                            )
-                                          ],
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(),
-                                            child: const Text('Fechar'),
-                                          ),
-                                        ],
-                                      );
-                                    },
+                                    title: 'Ops...',
+                                    message: 'As senhas não podem estar vazias!',
+                                    buttonLabel: 'Fechar',
                                   );
                                   return;
                                 }
 
                                 if (novaSenha != confirmarSenha) {
-                                  await showDialog(
+                                  await ProfileActionDialog.showInfo(
                                     context: context,
-                                    builder: (BuildContext context) {
-                                      return AlertDialog(
-                                        contentPadding:
-                                            const EdgeInsets.all(16.0),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16.0),
-                                        ),
-                                        content: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Lottie.asset(
-                                                  'lib/assets/animations/info.json',
-                                                  width: 100,
-                                                  height: 100,
-                                                  repeat: false,
-                                                ),
-                                                const Text(
-                                                  'Ops...',
-                                                  style: TextStyle(
-                                                    fontSize: 20,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                  horizontal: 16.0),
-                                              child: Text(
-                                                  'As senhas não coincidem!'),
-                                            )
-                                          ],
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(),
-                                            child: const Text('Fechar'),
-                                          ),
-                                        ],
-                                      );
-                                    },
+                                    title: 'Ops...',
+                                    message: 'As senhas não coincidem!',
+                                    buttonLabel: 'Fechar',
                                   );
                                   return;
                                 }
@@ -1118,14 +671,11 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                                   // Atualiza a senha do usuário
                                   await user.updatePassword(novaSenha);
 
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: providers.contains("password")
-                                          ? const Text(
-                                              'Senha atualizada com sucesso.')
-                                          : const Text(
-                                              'Senha cadastrada com sucesso.'),
-                                    ),
+                                  Messages.showSuccess(
+                                    providers.contains("password")
+                                        ? 'Senha atualizada com sucesso.'
+                                        : 'Senha cadastrada com sucesso.',
+                                    context,
                                   );
 
                                   setState(() {
@@ -1140,107 +690,21 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                                             super.widget),
                                   );
                                 } else {
-                                  await showDialog(
+                                  await ProfileActionDialog.showInfo(
                                     context: context,
-                                    builder: (BuildContext context) {
-                                      return AlertDialog(
-                                        contentPadding:
-                                            const EdgeInsets.all(16.0),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16.0),
-                                        ),
-                                        content: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Lottie.asset(
-                                                  'lib/assets/animations/info.json',
-                                                  width: 100,
-                                                  height: 100,
-                                                  repeat: false,
-                                                ),
-                                                const Text(
-                                                  'Ops...',
-                                                  style: TextStyle(
-                                                    fontSize: 20,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                  horizontal: 16.0),
-                                              child: Text(
-                                                  'É necessário informar a senha atual!'),
-                                            )
-                                          ],
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(),
-                                            child: const Text('Fechar'),
-                                          ),
-                                        ],
-                                      );
-                                    },
+                                    title: 'Ops...',
+                                    message: 'É necessário informar a senha atual!',
+                                    buttonLabel: 'Fechar',
                                   );
                                   return;
                                 }
                               } on FirebaseAuthException catch (e) {
                                 if (e.code == 'weak-password') {
-                                  await showDialog(
+                                  await ProfileActionDialog.showInfo(
                                     context: context,
-                                    builder: (BuildContext context) {
-                                      return AlertDialog(
-                                        contentPadding:
-                                            const EdgeInsets.all(16.0),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16.0),
-                                        ),
-                                        content: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Lottie.asset(
-                                                  'lib/assets/animations/info.json',
-                                                  width: 100,
-                                                  height: 100,
-                                                  repeat: false,
-                                                ),
-                                                const Text(
-                                                  'Ops...',
-                                                  style: TextStyle(
-                                                    fontSize: 20,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                  horizontal: 16.0),
-                                              child: Text(
-                                                  'A senha fornecida é muito fraca!'),
-                                            )
-                                          ],
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(),
-                                            child: const Text('Fechar'),
-                                          ),
-                                        ],
-                                      );
-                                    },
+                                    title: 'Ops...',
+                                    message: 'A senha fornecida é muito fraca!',
+                                    buttonLabel: 'Fechar',
                                   );
                                 } else {
                                   log('Erro ao atualizar a senha: ${e.code}, ${e.message}');
@@ -1323,494 +787,151 @@ class _LoginSegurancaState extends ConsumerState<LoginSeguranca>
                       final user = FirebaseAuth.instance.currentUser;
 
                       if (user != null) {
-                        await Future.delayed(Duration.zero);
-                        await showDialog(
+                        final confirmed = await ProfileActionDialog.showConfirm(
+                          context: context,
+                          title: 'Exclusão de Conta',
+                          message:
+                              'Sua conta será excluída e todos os seus dados serão perdidos, '
+                              'sem possibilidade de recuperação. Deseja continuar?',
+                          confirmLabel: 'Excluir',
+                          confirmKey: Keys.kDialogConfirm,
+                          danger: true,
+                        );
+                        if (confirmed != true) return;
+
+                        if (!providers.contains("password")) {
+                          await ProfileActionDialog.showInfo(
+                            context: context,
+                            title: 'Ops...',
+                            message:
+                                'É necessário possuir uma senha cadastrada para prosseguir com exclusão de conta!',
+                            buttonLabel: 'Ok',
+                          );
+                          return;
+                        }
+
+                        // Primeiro validar se não há contrato ativo ou espaço cadastrado
+                        final userModel =
+                            await UserService().getCurrentUserModel();
+
+                        final queryReservationsSnapshot = await FirebaseFirestore
+                            .instance
+                            .collection('reservations')
+                            .where('client_id', isEqualTo: userModel!.uid)
+                            .where('selectedFinalDate',
+                                isGreaterThan: DateTime.now())
+                            .limit(1)
+                            .get(); // Limita para apenas verificar se existe um contrato ativo
+                        if (queryReservationsSnapshot.docs.isNotEmpty) {
+                          await ProfileActionDialog.showInfo(
+                            context: context,
+                            title: 'Não permitido!',
+                            message: 'O usuário possui reservas em aberto.',
+                            buttonLabel: 'Ok',
+                          );
+                          return;
+                        }
+
+                        final querySpacesSnapshot = await FirebaseFirestore
+                            .instance
+                            .collection('spaces')
+                            .where('user_id', isEqualTo: userModel.uid)
+                            .where('deletedAt', isNull: true)
+                            .limit(1)
+                            .get(); // Limita para apenas verificar se existe um espaço cadastrado
+
+                        if (querySpacesSnapshot.docs.isNotEmpty) {
+                          await ProfileActionDialog.showInfo(
+                            context: context,
+                            title: 'Ops...',
+                            message: 'O usuário possui espaço cadastrado!',
+                            buttonLabel: 'Ok',
+                          );
+                          return;
+                        }
+
+                        final passwordController = TextEditingController();
+                        final passwordConfirmed = await showDialog<bool>(
                           context: context,
                           barrierDismissible: false,
-                          builder: (BuildContext context) {
-                            final BuildContext context2 =
-                                Navigator.of(context).context;
-                            final BuildContext context3 =
-                                Navigator.of(context).context;
-                            final BuildContext context4 =
-                                Navigator.of(context).context;
-                            TextEditingController passwordController =
-                                TextEditingController();
-
-                            return Dialog(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16.0),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 24.0, horizontal: 16.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Center(
-                                      child: Lottie.asset(
-                                        'lib/assets/animations/warning.json',
-                                        width: 80,
-                                        height: 80,
-                                        repeat: true,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    const Center(
-                                      child: Text(
-                                        'Exclusão de Conta',
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
+                          builder: (dialogContext) {
+                            return ProfileActionDialog.shell(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ProfileActionDialog.titleText(
+                                      'Exclusão de Conta'),
+                                  const SizedBox(height: 8),
+                                  ProfileActionDialog.bodyText(
+                                      'Confirme sua senha para prosseguir'),
+                                  const SizedBox(height: 16),
+                                  PasswordField(
+                                    controller: passwordController,
+                                    label: 'Senha',
+                                    padding: 0,
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child:
+                                            ProfileActionDialog.secondaryButton(
+                                          label: 'Cancelar',
+                                          onTap: () => Navigator.of(dialogContext)
+                                              .pop(false),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    const Text(
-                                      'Sua conta será excluída e todos os seus dados serão perdidos, '
-                                      'sem possibilidade de recuperação. Deseja continuar?',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.black54,
-                                        height: 1.5,
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: ProfileActionDialog.primaryButton(
+                                          label: 'Confirmar',
+                                          danger: true,
+                                          onTap: () => Navigator.of(dialogContext)
+                                              .pop(true),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 30),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: ElevatedButton(
-                                            onPressed: () {
-                                              Navigator.of(context).pop();
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.grey[300],
-                                              foregroundColor: Colors.black,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: 12),
-                                            ),
-                                            child: const Text(
-                                              'Cancelar',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: ElevatedButton(
-                                            key: Keys.kDialogConfirm,
-                                            onPressed: () async {
-                                              Navigator.of(context).pop();
-
-                                              if (!providers
-                                                  .contains("password")) {
-                                                await showDialog(
-                                                  context: context,
-                                                  builder:
-                                                      (BuildContext context) {
-                                                    return AlertDialog(
-                                                      contentPadding:
-                                                          const EdgeInsets.all(
-                                                              16.0),
-                                                      shape:
-                                                          RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(16.0),
-                                                      ),
-                                                      content: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Row(
-                                                            children: [
-                                                              Lottie.asset(
-                                                                'lib/assets/animations/info.json',
-                                                                width: 100,
-                                                                height: 100,
-                                                                repeat: false,
-                                                              ),
-                                                              const Text(
-                                                                'Ops...',
-                                                                style:
-                                                                    TextStyle(
-                                                                  fontSize: 20,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 8),
-                                                          const Padding(
-                                                            padding: EdgeInsets
-                                                                .symmetric(
-                                                                    horizontal:
-                                                                        16.0),
-                                                            child: Text(
-                                                                'É necessário possuir uma senha cadastrada para prosseguir com exclusão de conta!'),
-                                                          )
-                                                        ],
-                                                      ),
-                                                      actions: <Widget>[
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.of(
-                                                                    context)
-                                                                .pop();
-                                                          },
-                                                          child:
-                                                              const Text('Ok'),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  },
-                                                );
-                                                return;
-                                              }
-
-                                              //Primeiro validar se não há contrato ativo ou espaço cadastrado
-                                              final userModel =
-                                                  await UserService()
-                                                      .getCurrentUserModel();
-
-                                              final queryReservationsSnapshot =
-                                                  await FirebaseFirestore
-                                                      .instance
-                                                      .collection(
-                                                          'reservations')
-                                                      .where('client_id',
-                                                          isEqualTo:
-                                                              userModel!.uid)
-                                                      .where(
-                                                          'selectedFinalDate',
-                                                          isGreaterThan:
-                                                              DateTime.now())
-                                                      .limit(1)
-                                                      .get(); // Limita para apenas verificar se existe um contrato ativo
-                                              if (queryReservationsSnapshot
-                                                  .docs.isNotEmpty) {
-                                                await showDialog(
-                                                  context: context2,
-                                                  builder:
-                                                      (BuildContext context2) {
-                                                    return AlertDialog(
-                                                      content: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Row(children: [
-                                                            Lottie.asset(
-                                                              'lib/assets/animations/info.json',
-                                                              width: 100,
-                                                              height: 100,
-                                                              repeat: true,
-                                                            ),
-                                                            const SizedBox(
-                                                                height: 16),
-                                                            const Text(
-                                                              'Não permitido!',
-                                                              style: TextStyle(
-                                                                fontSize: 20,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
-                                                            ),
-                                                          ]),
-                                                          const Text(
-                                                              'O usuário possui reservas em aberto.'),
-                                                        ],
-                                                      ),
-                                                      actions: <Widget>[
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.of(
-                                                                    context2)
-                                                                .pop();
-                                                          },
-                                                          child:
-                                                              const Text('Ok'),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  },
-                                                );
-                                                return;
-                                              }
-
-                                              final querySpacesSnapshot =
-                                                  await FirebaseFirestore
-                                                      .instance
-                                                      .collection('spaces')
-                                                      .where('user_id',
-                                                          isEqualTo:
-                                                              userModel.uid)
-                                                      .where('deletedAt',
-                                                          isNull: true)
-                                                      .limit(1)
-                                                      .get(); // Limita para apenas verificar se existe um espacço cadastrado
-
-                                              if (querySpacesSnapshot
-                                                  .docs.isNotEmpty) {
-                                                await showDialog(
-                                                  context: context2,
-                                                  builder:
-                                                      (BuildContext context2) {
-                                                    return AlertDialog(
-                                                      contentPadding:
-                                                          const EdgeInsets.all(
-                                                              16.0),
-                                                      shape:
-                                                          RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(16.0),
-                                                      ),
-                                                      content: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Row(
-                                                            children: [
-                                                              Lottie.asset(
-                                                                'lib/assets/animations/info.json',
-                                                                width: 100,
-                                                                height: 100,
-                                                                repeat: false,
-                                                              ),
-                                                              const Text(
-                                                                'Ops...',
-                                                                style:
-                                                                    TextStyle(
-                                                                  fontSize: 20,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 8),
-                                                          const Padding(
-                                                            padding: EdgeInsets
-                                                                .symmetric(
-                                                                    horizontal:
-                                                                        16.0),
-                                                            child: Text(
-                                                                'O usuário possui espaço cadastrado!'),
-                                                          )
-                                                        ],
-                                                      ),
-                                                      actions: <Widget>[
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.of(
-                                                                    context2)
-                                                                .pop();
-                                                          },
-                                                          child:
-                                                              const Text('Ok'),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  },
-                                                );
-                                                return;
-                                              }
-
-                                              await showDialog(
-                                                  context: context3,
-                                                  builder:
-                                                      (BuildContext context3) {
-                                                    return AlertDialog(
-                                                      title: const Text(
-                                                          'Exclusão de Conta'),
-                                                      content: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          const Text(
-                                                              'Confirme sua senha para prosseguir'),
-                                                          Padding(
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .only(
-                                                                    top: 16.0),
-                                                            child:
-                                                                PasswordField(
-                                                              controller:
-                                                                  passwordController,
-                                                              label: 'Senha',
-                                                              padding: 0,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                      actions: <Widget>[
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.of(
-                                                                    context3)
-                                                                .pop();
-                                                          },
-                                                          child: const Text(
-                                                              'Cancelar'),
-                                                        ),
-                                                        TextButton(
-                                                          onPressed: () async {
-                                                            Navigator.of(
-                                                                    context3)
-                                                                .pop();
-
-                                                            try {
-                                                              // Reautentica o usuário antes de excluir a conta
-                                                              AuthCredential
-                                                                  credential =
-                                                                  EmailAuthProvider
-                                                                      .credential(
-                                                                email: userModel
-                                                                    .email,
-                                                                password:
-                                                                    passwordController
-                                                                        .text,
-                                                              );
-                                                              await user
-                                                                  .reauthenticateWithCredential(
-                                                                      credential);
-
-                                                              // Exclua a conta do usuário após a reautenticação
-                                                              await user
-                                                                  .delete();
-
-                                                              // Redirecione o usuário para a tela de login ou execute outras ações necessárias
-                                                              await ref
-                                                                  .read(
-                                                                      userFirestoreRepositoryProvider)
-                                                                  .deleteUserDocument(
-                                                                      user);
-                                                              ref.read(
-                                                                  logoutProvider
-                                                                      .future);
-                                                              log('Conta excluída com sucesso.');
-                                                            } on FirebaseAuthException catch (e) {
-                                                              if (e.code ==
-                                                                  'invalid-credential') {
-                                                                await showDialog(
-                                                                    context:
-                                                                        context4,
-                                                                    builder:
-                                                                        (BuildContext
-                                                                            context) {
-                                                                      return AlertDialog(
-                                                                        contentPadding: const EdgeInsets
-                                                                            .all(
-                                                                            16.0),
-                                                                        shape:
-                                                                            RoundedRectangleBorder(
-                                                                          borderRadius:
-                                                                              BorderRadius.circular(16.0),
-                                                                        ),
-                                                                        content:
-                                                                            Column(
-                                                                          mainAxisSize:
-                                                                              MainAxisSize.min,
-                                                                          children: [
-                                                                            Row(
-                                                                              children: [
-                                                                                Lottie.asset(
-                                                                                  'lib/assets/animations/info.json',
-                                                                                  width: 100,
-                                                                                  height: 100,
-                                                                                  repeat: false,
-                                                                                ),
-                                                                                const Text(
-                                                                                  'Ops...',
-                                                                                  style: TextStyle(
-                                                                                    fontSize: 20,
-                                                                                    fontWeight: FontWeight.bold,
-                                                                                  ),
-                                                                                ),
-                                                                              ],
-                                                                            ),
-                                                                            const SizedBox(height: 8),
-                                                                            const Padding(
-                                                                              padding: EdgeInsets.symmetric(horizontal: 16.0),
-                                                                              child: Text('Senha atual inválida!'),
-                                                                            )
-                                                                          ],
-                                                                        ),
-                                                                        actions: [
-                                                                          TextButton(
-                                                                            onPressed: () =>
-                                                                                Navigator.of(context4).pop(),
-                                                                            child:
-                                                                                const Text('Fechar'),
-                                                                          ),
-                                                                        ],
-                                                                      );
-                                                                    });
-                                                              }
-                                                              log('Erro ao excluir a conta: ${e.code}, ${e.message}');
-                                                            } catch (e) {
-                                                              log('Erro desconhecido ao excluir a conta: $e');
-                                                            }
-                                                          },
-                                                          child: const Text(
-                                                              'Confirmar'),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  });
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  Colors.deepPurple,
-                                              foregroundColor: Colors.white,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: 12),
-                                            ),
-                                            child: const Text(
-                                              'Confirmar',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             );
                           },
                         );
+
+                        final password = passwordController.text;
+                        passwordController.dispose();
+                        if (passwordConfirmed != true) return;
+
+                        try {
+                          // Reautentica o usuário antes de excluir a conta
+                          AuthCredential credential =
+                              EmailAuthProvider.credential(
+                            email: userModel.email,
+                            password: password,
+                          );
+                          await user.reauthenticateWithCredential(credential);
+
+                          // Exclui a conta do usuário após a reautenticação
+                          await user.delete();
+
+                          await ref
+                              .read(userFirestoreRepositoryProvider)
+                              .deleteUserDocument(user);
+                          ref.read(logoutProvider.future);
+                          log('Conta excluída com sucesso.');
+                        } on FirebaseAuthException catch (e) {
+                          if (e.code == 'invalid-credential') {
+                            await ProfileActionDialog.showInfo(
+                              context: context,
+                              title: 'Ops...',
+                              message: 'Senha atual inválida!',
+                              buttonLabel: 'Fechar',
+                            );
+                          }
+                          log('Erro ao excluir a conta: ${e.code}, ${e.message}');
+                        } catch (e) {
+                          log('Erro desconhecido ao excluir a conta: $e');
+                        }
                       } else {
                         log('Usuário não autenticado');
                       }
