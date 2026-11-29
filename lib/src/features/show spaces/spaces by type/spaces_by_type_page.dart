@@ -100,7 +100,6 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
           Messages.showError('Erro ao filtrar espaços', context);
       }
     });
-    final x = MediaQuery.of(context).size.width;
     final y = MediaQuery.of(context).size.height;
 
     void showFilterModal(BuildContext context) {
@@ -113,88 +112,242 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
       showModalBottomSheet<void>(
         isScrollControlled: true,
         context: context,
+        backgroundColor: Colors.transparent,
         builder: (BuildContext context) {
           return StatefulBuilder(builder: (context, setModalState) {
+            final bottom = MediaQuery.of(context).viewPadding.bottom;
             return Container(
-              height: y * 0.82,
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 30.0),
-                      child: Row(
-                        children: [
-                          const Text(
-                            'Filtrar:',
-                            style: TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.bold),
+              height: y * 0.86,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAF7FC),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD9CFF0),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Filtrar espaços',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: _ink,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Refine sua busca por preferências',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: _muted,
+                                ),
+                              ),
+                            ],
                           ),
-                          Padding(
-                            padding: EdgeInsets.only(left: x * 0.15),
-                            child: Row(
-                              children: [
-                                ElevatedButton(
-                                  onPressed: () {
-                                    filterAnOrderVm.redefinir();
-                                    setModalState(() {}); // Atualiza o modal
-                                  },
-                                  child: const Text('Limpar'),
+                        ),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).pop(),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Ink(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white,
+                                border: Border.all(
+                                  color: const Color(0xFFE8DFF8),
                                 ),
-                                const SizedBox(width: 10),
-                                ElevatedButton(
-                                  onPressed: () async {
-                                    await filterAnOrderVm.filter();
-                                  },
-                                  child: const Text('Aplicar'),
-                                ),
-                              ],
+                              ),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: _ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: Column(
+                        children: [
+                          _FilterSection(
+                            child: ServicesPanel(
+                              text: 'Serviços oferecidos',
+                              onServicePressed: (value) {
+                                filterAnOrderVm.addOrRemoveService(value);
+                                setModalState(() {});
+                              },
+                              selectedServices: ref
+                                  .read(filterAndOrderVmProvider)
+                                  .selectedServices,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _FilterSection(
+                            child: TypePanel(
+                              text: 'Categorias do espaço',
+                              onTypePressed: (value) {
+                                filterAnOrderVm.addOrRemoveType(value);
+                                setModalState(() {});
+                              },
+                              selectedTypes: ref
+                                  .read(filterAndOrderVmProvider)
+                                  .selectedTypes,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _FilterSection(
+                            child: WeekDaysPanel(
+                              text: 'Dias disponíveis',
+                              onDayPressed: (value) {
+                                filterAnOrderVm.addOrRemoveAvailableDay(value);
+                                setModalState(() {});
+                              },
+                              availableDays: ref
+                                  .read(filterAndOrderVmProvider)
+                                  .availableDays,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _FilterSection(
+                            child: FeedbacksPanel(
+                              selectedNotes: ref
+                                  .read(filterAndOrderVmProvider)
+                                  .selectedNotes,
+                              text: 'Média das avaliações',
+                              onNotePressed: (String value) {
+                                log('onNotePressed: $value');
+                                filterAnOrderVm.addOrRemoveNote(value);
+                                setModalState(() {});
+                              },
                             ),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(height: y * 0.01),
-                    ServicesPanel(
-                      text: 'Serviços oferecidos:',
-                      onServicePressed: (value) {
-                        //log('onServicePressed: $value');
-                        filterAnOrderVm.addOrRemoveService(value);
-                      },
-                      selectedServices:
-                          ref.read(filterAndOrderVmProvider).selectedServices,
+                  ),
+                  Container(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: const Border(
+                        top: BorderSide(color: Color(0xFFE8DFF8)),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _accent.withOpacity(0.06),
+                          blurRadius: 14,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
                     ),
-                    TypePanel(
-                      text: 'Categorias do espaço:',
-                      onTypePressed: (value) {
-                        //log('onTypePressed: $value');
-                        filterAnOrderVm.addOrRemoveType(value);
-                      },
-                      selectedTypes:
-                          ref.read(filterAndOrderVmProvider).selectedTypes,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                filterAnOrderVm.redefinir();
+                                setModalState(() {});
+                              },
+                              borderRadius: BorderRadius.circular(14),
+                              child: Ink(
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: const Color(0xFFE0D0FF),
+                                  ),
+                                ),
+                                child: const Center(
+                                  child: Text(
+                                    'Limpar',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: _accent,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () async {
+                                await filterAnOrderVm.filter();
+                              },
+                              borderRadius: BorderRadius.circular(14),
+                              child: Ink(
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF9747FF),
+                                      Color(0xFF6100FF),
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _accent.withOpacity(0.25),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Text(
+                                    'Aplicar filtros',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    WeekDaysPanel(
-                      text: 'Dias disponíveis:',
-                      onDayPressed: (value) {
-                        //log('onTypePressed: $value');
-                        filterAnOrderVm.addOrRemoveAvailableDay(value);
-                      },
-                      availableDays:
-                          ref.read(filterAndOrderVmProvider).availableDays,
-                    ),
-                    FeedbacksPanel(
-                      selectedNotes:
-                          ref.read(filterAndOrderVmProvider).selectedNotes,
-                      text: 'Média das avaliações:',
-                      onNotePressed: (String value) {
-                        log('onNotePressed: $value');
-                        filterAnOrderVm.addOrRemoveNote(value);
-                        setModalState(() {});
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           });
@@ -568,7 +721,7 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
         itemCount: vm.getFiltered.length,
         itemBuilder: (context, index) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 14),
             child: NewSpaceCard(
               hasHeart: true,
               space: vm.getFiltered[index],
@@ -586,7 +739,7 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
       builderDelegate: PagedChildBuilderDelegate<SpaceModel>(
         itemBuilder: (context, item, index) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 14),
             child: NewSpaceCard(
               hasHeart: true,
               space: item,
@@ -604,6 +757,33 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
             const Center(child: CustomLoadingIndicator()),
         noItemsFoundIndicatorBuilder: (_) => _buildEmptyState(),
       ),
+    );
+  }
+}
+
+class _FilterSection extends StatelessWidget {
+  final Widget child;
+
+  const _FilterSection({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8DFF8)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6100FF).withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }

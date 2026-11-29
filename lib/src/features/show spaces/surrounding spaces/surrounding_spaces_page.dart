@@ -187,16 +187,6 @@ p decidir o isFavorited*/
     );
   }
 
-  Color _getColor(double averageRating) {
-    if (averageRating >= 4) {
-      return Colors.green; // Ícone verde para rating maior ou igual a 4
-    } else if (averageRating >= 2 && averageRating < 4) {
-      return Colors.orange; // Ícone laranja para rating entre 2 e 4 (exclusive)
-    } else {
-      return Colors.red; // Ícone vermelho para rating abaixo de 2
-    }
-  }
-
   // Extrai o código do mapa para um método separado
   int currentIndex = 0;
 
@@ -369,199 +359,338 @@ p decidir o isFavorited*/
           ),
         ),
 
-        if (isShowingSomeSpace)
+        if (isShowingSomeSpace && spaceShowing != null)
           Positioned(
-            bottom: 90,
-            child: GestureDetector(
-              onTap: () => navToPage(),
-              child: SizedBox(
-                width: 320,
-                height: 260,
+            left: 16,
+            right: 16,
+            bottom: 28,
+            child: _MapSpaceSnippet(
+              space: spaceShowing!,
+              currentIndex: currentIndex,
+              onPageChanged: (index) {
+                setState(() => currentIndex = index);
+              },
+              onTap: navToPage,
+              onClose: () {
+                setState(() => isShowingSomeSpace = false);
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _MapSpaceSnippet extends StatelessWidget {
+  final SpaceModel space;
+  final int currentIndex;
+  final ValueChanged<int> onPageChanged;
+  final VoidCallback onTap;
+  final VoidCallback onClose;
+
+  const _MapSpaceSnippet({
+    required this.space,
+    required this.currentIndex,
+    required this.onPageChanged,
+    required this.onTap,
+    required this.onClose,
+  });
+
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
+  Color _ratingColor(double averageRating) {
+    if (averageRating >= 4) return const Color(0xFF22A06B);
+    if (averageRating >= 2) return const Color(0xFFE67E22);
+    return const Color(0xFFE5484D);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rating = double.tryParse(space.averageRating) ?? 0;
+    final images = space.imagesUrl;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE8DFF8)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF6100FF).withOpacity(0.14),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(17),
+                ),
                 child: Stack(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16.0),
-                      child: CarouselSlider(
-                        items: spaceShowing!.imagesUrl
-                            .map((imageUrl) => Image.network(
-                                  imageUrl,
-                                  fit: BoxFit.cover,
-                                ))
+                    if (images.isEmpty)
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Container(
+                          color: const Color(0xFFF3EBFF),
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_outlined,
+                              color: _accent,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      CarouselSlider(
+                        items: images
+                            .map(
+                              (url) => Image.network(
+                                url,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                errorBuilder: (_, __, ___) => Container(
+                                  color: const Color(0xFFF3EBFF),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.broken_image_outlined,
+                                    color: _accent,
+                                  ),
+                                ),
+                              ),
+                            )
                             .toList(),
                         options: CarouselOptions(
-                          autoPlay: true,
-                          aspectRatio: 16 / 12,
-                          viewportFraction: 1.0,
-                          enableInfiniteScroll: true,
-                          onPageChanged: (index, reason) {
-                            setState(() {
-                              currentIndex = index;
-                            });
-                          },
+                          aspectRatio: 16 / 9,
+                          viewportFraction: 1,
+                          enableInfiniteScroll: images.length > 1,
+                          autoPlay: images.length > 1,
+                          onPageChanged: (index, reason) =>
+                              onPageChanged(index),
+                        ),
+                      ),
+                    if (images.length > 1)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 8,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(images.length, (index) {
+                            final active = currentIndex == index;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: active ? 14 : 6,
+                              height: 6,
+                              margin:
+                                  const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(99),
+                                color: active
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.45),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                          ),
+                        ),
+                        child: Text(
+                          'R\$ ${space.preco}/h',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
                     Positioned(
-                      bottom: 0,
-                      left: 20,
-                      right: 20,
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                      top: 10,
+                      left: 10,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: onClose,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Ink(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              color: Colors.white.withOpacity(0.92),
+                              border: Border.all(
+                                color: const Color(0xFFE8DFF8),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: _ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      capitalizeTitle(space.titulo),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 14,
+                          color: _muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            capitalizeTitle('${space.bairro}, ${space.cidade}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: _muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _ratingColor(rating),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                width: 270,
-                                height: 80,
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(20),
-                                    color: Colors.white,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.grey.withOpacity(0.5),
-                                        spreadRadius: 2,
-                                        blurRadius: 20,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                          top: 8, left: 25),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            capitalizeFirstLetter(
-                                                spaceShowing!.titulo),
-                                            style: const TextStyle(
-                                              fontFamily: 'RedHatDisplay',
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 25),
-                                      child: Text(
-                                        style: TextStyle(
-                                            color: Colors.blueGrey[500],
-                                            fontSize: 11),
-                                        capitalizeTitle(
-                                            "${spaceShowing!.bairro}, ${spaceShowing!.cidade}"),
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      height: 10,
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                          left: 25, right: 30),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceEvenly,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                  color: _getColor(
-                                                    double.parse(spaceShowing!
-                                                        .averageRating),
-                                                  ),
-                                                ),
-                                                height: 20,
-                                                width: 20,
-                                                child: Center(
-                                                  child: Text(
-                                                    double.parse(spaceShowing!
-                                                            .averageRating)
-                                                        .toStringAsFixed(1),
-                                                    style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        fontSize: 10),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                  style: const TextStyle(
-                                                    color: Color(0xff5E5E5E),
-                                                    fontSize: 10,
-                                                  ),
-                                                  '(${spaceShowing!.numComments})'),
-                                            ],
-                                          ),
-                                          Row(
-                                            children: [
-                                              Container(
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                  color:
-                                                      const Color(0xff9747FF),
-                                                ),
-                                                width: 20,
-                                                height: 20,
-                                                child: const Icon(
-                                                  Icons.attach_money,
-                                                  size: 15,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                style: const TextStyle(
-                                                    color: Color(0xff9747FF),
-                                                    fontSize: 10,
-                                                    fontWeight:
-                                                        FontWeight.w700),
-                                                "R\$${spaceShowing!.preco}/h",
-                                              ),
-                                            ],
-                                          ),
-                                          Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.favorite,
-                                                size: 20,
-                                                color: Color(0xff9747FF),
-                                              ),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                  style: const TextStyle(
-                                                    color: Color(0xff5E5E5E),
-                                                    fontSize: 10,
-                                                  ),
-                                                  "(${spaceShowing!.numLikes})"),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                rating.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    )
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '(${space.numComments})',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: _muted,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3EBFF),
+                            borderRadius: BorderRadius.circular(8),
+                            border:
+                                Border.all(color: const Color(0xFFE0D0FF)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.favorite_rounded,
+                                size: 13,
+                                color: _accent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${space.numLikes}',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: _accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 }

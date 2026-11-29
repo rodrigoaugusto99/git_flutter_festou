@@ -7,6 +7,7 @@ import 'package:festou/src/core/providers/application_providers.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/logout_dialog.dart';
 import 'package:festou/src/features/login/login_page.dart';
+import 'package:intl/intl.dart';
 
 class ServiceTermsPage extends ConsumerStatefulWidget {
   final bool duringLogin;
@@ -68,11 +69,18 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
   ''';
 
   bool _isAccepted = false;
+  DateTime? _acceptedAt;
 
   @override
   void initState() {
     super.initState();
     _fetchServiceTermsAcceptance();
+  }
+
+  DateTime? _parseAcceptedAt(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
   }
 
   void _fetchServiceTermsAcceptance() async {
@@ -84,11 +92,12 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
       if (userQuery.docs.isNotEmpty) {
         final userDoc = userQuery.docs.first;
         final userData = userDoc.data();
-        if (userData.containsKey('service_terms_acceptance')) {
-          setState(() {
-            _isAccepted = userData['service_terms_acceptance'] ?? false;
-          });
-        }
+        setState(() {
+          _isAccepted = userData['service_terms_acceptance'] ?? false;
+          _acceptedAt = _isAccepted
+              ? _parseAcceptedAt(userData['service_terms_accepted_at'])
+              : null;
+        });
       }
     }
   }
@@ -104,8 +113,17 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
 
         if (_isAccepted) {
           try {
-            await userDocRef.set(
-                {'service_terms_acceptance': true}, SetOptions(merge: true));
+            final now = DateTime.now();
+            final payload = <String, dynamic>{
+              'service_terms_acceptance': true,
+            };
+            if (_acceptedAt == null) {
+              payload['service_terms_accepted_at'] = Timestamp.fromDate(now);
+            }
+            await userDocRef.set(payload, SetOptions(merge: true));
+            if (_acceptedAt == null) {
+              setState(() => _acceptedAt = now);
+            }
             Messages.showSuccess('Aceite atualizado com sucesso', context);
             if (!widget.duringLogin) {
               Navigator.of(context).pop(false);
@@ -126,7 +144,12 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
 
           if (confirmLogout == true) {
             await userDocRef.set(
-                {'service_terms_acceptance': false}, SetOptions(merge: true));
+              {
+                'service_terms_acceptance': false,
+                'service_terms_accepted_at': FieldValue.delete(),
+              },
+              SetOptions(merge: true),
+            );
             await FirebaseAuth.instance.signOut();
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -331,9 +354,37 @@ class _ServiceTermsPageState extends ConsumerState<ServiceTermsPage> {
                       ),
                     ],
                   ),
-                  child: Html(
-                    data: serviceTermsHtml,
-                    style: _htmlStyles,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Html(
+                        data: serviceTermsHtml,
+                        style: _htmlStyles,
+                      ),
+                      if (_isAccepted && _acceptedAt != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F1FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border:
+                                Border.all(color: const Color(0xFFE0D0FF)),
+                          ),
+                          child: Text(
+                            'Este termo foi aceito dia ${DateFormat('dd/MM/yyyy').format(_acceptedAt!)}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

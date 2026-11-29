@@ -1,6 +1,4 @@
-import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
@@ -22,12 +20,15 @@ class AvaliacoesPage extends ConsumerStatefulWidget {
 }
 
 class _RatingViewState extends ConsumerState<AvaliacoesPage> {
-  final _ratingPageController = PageController();
-  var _starPosition = 180.0;
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   var starRatingIndex = 0;
   TextEditingController contentController = TextEditingController();
 
   bool get _canConfirm => starRatingIndex > 0;
+  bool get _isEditing => widget.feedback != null;
 
   @override
   void initState() {
@@ -35,14 +36,17 @@ class _RatingViewState extends ConsumerState<AvaliacoesPage> {
     _initializeFeedback();
   }
 
+  @override
+  void dispose() {
+    contentController.dispose();
+    super.dispose();
+  }
+
   void _initializeFeedback() {
     if (widget.feedback != null) {
       setState(() {
-        starRatingIndex = widget.feedback!.rating; // Recupera a nota anterior
-        contentController.text =
-            widget.feedback!.content; // Recupera o comentário
-        _starPosition =
-            40.0; // Ajusta a posição das estrelas para a posição correta
+        starRatingIndex = widget.feedback!.rating;
+        contentController.text = widget.feedback!.content;
       });
     }
   }
@@ -94,10 +98,57 @@ class _RatingViewState extends ConsumerState<AvaliacoesPage> {
     }
   }
 
+  Future<void> _confirm() async {
+    if (!_canConfirm) return;
+
+    final feedbackRegisterVm = ref.read(feedbackRegisterVmProvider.notifier);
+    AvaliacoesModel updatedFeedback;
+
+    if (widget.feedback == null) {
+      await feedbackRegisterVm.register(
+        spaceId: widget.space.spaceId,
+        reservationId: widget.reservation!.id!,
+        rating: starRatingIndex,
+        content: contentController.text,
+      );
+
+      await ReservaService().updateHasReview(widget.reservation!.id!, true);
+
+      updatedFeedback = AvaliacoesModel(
+        id: '',
+        spaceId: widget.space.spaceId,
+        userId: '',
+        reservationId: widget.reservation!.id!,
+        rating: starRatingIndex,
+        content: contentController.text,
+        userName: '',
+        date: '',
+        avatar: '',
+        likes: [],
+        dislikes: [],
+        deletedAt: null,
+      );
+    } else {
+      await feedbackRegisterVm.updateFeedback(
+        feedbackId: widget.feedback!.id,
+        spaceId: widget.space.spaceId,
+        reservationId: widget.feedback!.reservationId,
+        rating: starRatingIndex,
+        content: contentController.text,
+      );
+
+      updatedFeedback = widget.feedback!.copyWith(
+        rating: starRatingIndex,
+        content: contentController.text,
+      );
+    }
+
+    if (!mounted) return;
+    Navigator.pop(context, updatedFeedback);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final feedbackRegisterVm = ref.watch(feedbackRegisterVmProvider.notifier);
-
     final errorMessager =
         ref.watch(feedbackRegisterVmProvider.notifier).errorMessage;
 
@@ -107,214 +158,240 @@ class _RatingViewState extends ConsumerState<AvaliacoesPage> {
       }
     });
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          SizedBox(
-            height: math.max(300, MediaQuery.of(context).size.height * 0.3),
-            child: PageView(
-                controller: _ratingPageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: widget.feedback == null
-                    ? [
-                        buildThanksNote(),
-                        causeOfRating(),
-                      ]
-                    : [
-                        causeOfRating(),
-                      ]),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: _canConfirm
-                    ? const LinearGradient(
-                        colors: [
-                          Color(0xFF9747FF),
-                          Color(0xFF4300B1),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      )
-                    : null,
-                color: _canConfirm ? null : Colors.grey,
-              ),
-              child: MaterialButton(
-                onPressed: _canConfirm
-                    ? () async {
-                        AvaliacoesModel updatedFeedback;
-                        // User? user = FirebaseAuth.instance.currentUser;
-                        // String? reservationId = await getReservationDocumentId(
-                        //   widget.space.spaceId,
-                        //   user!.uid,
-                        // );
-
-                        if (widget.feedback == null) {
-                          // Criando novo feedback
-                          await feedbackRegisterVm.register(
-                            spaceId: widget.space.spaceId,
-                            reservationId: widget.reservation!.id!,
-                            rating: starRatingIndex,
-                            content: contentController.text,
-                          );
-
-                          await ReservaService()
-                              .updateHasReview(widget.reservation!.id!, true);
-
-                          updatedFeedback = AvaliacoesModel(
-                            id: '', // O ID será gerado pelo Firestore
-                            spaceId: widget.space.spaceId,
-                            userId:
-                                '', // O ID do usuário pode ser recuperado dentro do ViewModel
-                            reservationId: widget.reservation!.id!,
-                            rating: starRatingIndex,
-                            content: contentController.text,
-                            userName:
-                                '', // Pode ser preenchido com o usuário autenticado
-                            date:
-                                '', // Pode ser atualizado ao recuperar do Firestore
-                            avatar: '', // Avatar do usuário, se aplicável
-                            likes: [],
-                            dislikes: [],
-                            deletedAt: null,
-                          );
-                        } else {
-                          // final docSnapshot = await FirebaseFirestore.instance
-                          //     .collection('reservations')
-                          //     .doc(widget.feedback!.reservationId)
-                          //     .get();
-
-                          // Atualizando feedback existente
-                          await feedbackRegisterVm.updateFeedback(
-                            feedbackId: widget.feedback!.id,
-                            spaceId: widget.space.spaceId,
-                            reservationId: widget.feedback!.reservationId,
-                            rating: starRatingIndex,
-                            content: contentController.text,
-                          );
-
-                          updatedFeedback = widget.feedback!.copyWith(
-                            rating: starRatingIndex,
-                            content: contentController.text,
-                          );
-                        }
-
-                        setState(() {});
-
-                        Navigator.pop(context,
-                            updatedFeedback); // Retorna o feedback atualizado
-                      }
-                    : null,
-                textColor: Colors.white,
-                child: const Text('Confirmar'),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 10,
-            top: 5,
-            child: MaterialButton(
-              onPressed: _hideDialog,
-              child: const Text('Cancelar'),
-            ),
-          ),
-          AnimatedPositioned(
-            top: _starPosition,
-            left: 0,
-            right: 0,
-            duration: const Duration(milliseconds: 300),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                5,
-                (index) => IconButton(
-                  icon: Icon(
-                    // Decorando de acordo com o INDEX
-                    index < starRatingIndex ? Icons.star : Icons.star_border,
-                    size: 32,
-                    color: const Color(0xff4300B1),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _isEditing ? 'Editar comentário' : 'Avaliar espaço',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: _ink,
+                    ),
                   ),
-                  onPressed: () {
-                    setState(() {
-                      // Animando - trocando a página da PageView
-                      _ratingPageController.nextPage(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeIn,
-                      );
-
-                      // Animando - trocando valor da posição das estrelas ao clicar em qualquer uma
-                      _starPosition = 40.0;
-
-                      //Se clicar na terceira estrela, _starRating receberá o valor do index dessa estrela.
-                      //MUDANDO INDEX
-                      starRatingIndex = index + 1;
-                    });
-                  },
+                ),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Ink(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        color: const Color(0xFFFAF7FC),
+                        border: Border.all(color: const Color(0xFFE8DFF8)),
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: _ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _isEditing
+                    ? 'Atualize sua nota e comentário sobre este espaço.'
+                    : 'Como foi sua experiência? Conte pra gente.',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: _muted,
+                  height: 1.4,
                 ),
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 18),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Sua nota',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(5, (index) {
+                final selected = index < starRatingIndex;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        setState(() => starRatingIndex = index + 1);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          selected
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          size: 34,
+                          color: selected
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFFD9CFF0),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 16),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Comentário',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF7FC),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE8DFF8)),
+              ),
+              child: TextField(
+                controller: contentController,
+                maxLines: 5,
+                minLines: 4,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: _ink,
+                  height: 1.4,
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'Escreva sua avaliação aqui...',
+                  hintStyle: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: _muted,
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.all(14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Ink(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          color: Colors.white,
+                          border: Border.all(color: const Color(0xFFE0D0FF)),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Cancelar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: _accent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _canConfirm ? _confirm : null,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Ink(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          gradient: _canConfirm
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFF9747FF),
+                                    Color(0xFF6100FF),
+                                  ],
+                                )
+                              : null,
+                          color: _canConfirm ? null : const Color(0xFFE8E4EE),
+                          boxShadow: _canConfirm
+                              ? [
+                                  BoxShadow(
+                                    color: _accent.withOpacity(0.25),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: Text(
+                            _isEditing ? 'Salvar' : 'Confirmar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: _canConfirm
+                                  ? Colors.white
+                                  : const Color(0xFFB5A9C5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
-  }
-
-  buildThanksNote() {
-    return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).size.height * 0.08),
-      child:
-          const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(
-          'Obrigado!',
-          style: TextStyle(
-            fontSize: 24,
-            color: Color(0xff4300B1),
-            fontWeight: FontWeight.bold,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        Text('Adoraríamos receber seu feedback'),
-        Text('Como foi sua experiência?'),
-      ]),
-    );
-  }
-
-  causeOfRating() {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          margin: const EdgeInsets.only(right: 15, left: 15, top: 20),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey),
-            borderRadius: BorderRadius.circular(8.0),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: TextField(
-              maxLines: 5,
-              autofocus: true,
-              controller: contentController,
-              decoration: InputDecoration(
-                  hintText: 'Escreva sua avaliação aqui...',
-                  hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-                  border: InputBorder.none),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  _hideDialog() {
-    if (Navigator.canPop(context)) Navigator.pop(context);
   }
 }

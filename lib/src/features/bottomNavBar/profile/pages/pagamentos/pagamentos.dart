@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:festou/src/features/bottomNavBar/profile/pages/login%20e%20seguran%C3%A7a/widget/patternedButton.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/pagamentos/new_card_view.dart';
 import 'package:festou/src/features/space%20card/widgets/pix_page.dart';
 import 'package:festou/src/models/card_model.dart';
@@ -29,7 +28,6 @@ class _PagamentosState extends State<Pagamentos>
       EncryptionService("criptfestouaplic", "2199478465899478");
   String userId = FirebaseAuth.instance.currentUser!.uid;
   bool isExpanded = false;
-  List<bool> selectedRows = [false, false, false];
   late AnimationController _animationController;
   late Animation<double> _iconRotationAnimation;
   List<CardModel> cards = [];
@@ -78,8 +76,8 @@ class _PagamentosState extends State<Pagamentos>
       vsync: this,
       duration: const Duration(milliseconds: 200),
     );
-    _iconRotationAnimation = Tween<double>(begin: 0, end: 0.5)
-        .animate(_animationController);
+    _iconRotationAnimation =
+        Tween<double>(begin: 0, end: 0.5).animate(_animationController);
   }
 
   @override
@@ -99,6 +97,67 @@ class _PagamentosState extends State<Pagamentos>
     setState(() {});
   }
 
+  void _toggleCards() {
+    setState(() {
+      isExpanded = !isExpanded;
+      if (isExpanded) {
+        _animationController.forward();
+      } else {
+        _animationController.reverse();
+      }
+    });
+  }
+
+  Future<void> _openCard(CardModel card) async {
+    if (widget.isReservationFlow) {
+      Navigator.pop(context, card);
+      return;
+    }
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NewCardView(
+          id: card.id,
+          name: card.name,
+          cardName: card.cardName,
+          number: card.number,
+          validateDate: card.validateDate,
+          cvv: card.cvv,
+        ),
+      ),
+    );
+
+    if (result is String && result == 'deleted') {
+      setState(() {
+        cards.removeWhere((c) => c.id == card.id);
+      });
+    } else if (result is CardModel) {
+      setState(() {
+        final index = cards.indexWhere((c) => c.id == result.id);
+        if (index != -1) {
+          cards[index] = result;
+        } else {
+          cards.add(result);
+        }
+      });
+    }
+  }
+
+  Future<void> _addCard() async {
+    final CardModel? newCard = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NewCardView(),
+      ),
+    );
+
+    if (newCard != null) {
+      setState(() {
+        cards.add(newCard);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -116,15 +175,13 @@ class _PagamentosState extends State<Pagamentos>
                   children: [
                     _sectionTitle('Pix'),
                     const SizedBox(height: 8),
-                    PatternedButton(
-                      widget: Image.asset(
+                    _PaymentTile(
+                      title: 'Pagar com Pix',
+                      icon: Image.asset(
                         'lib/assets/images/logo_pix.png',
                         width: 22,
                         height: 22,
                       ),
-                      title: 'Pagar com Pix',
-                      textButton: '',
-                      buttonWithTextLink: false,
                       onTap: () {
                         if (widget.isReservationFlow) {
                           Navigator.pop(context, true);
@@ -141,180 +198,56 @@ class _PagamentosState extends State<Pagamentos>
                     const SizedBox(height: 22),
                     _sectionTitle('Cartões'),
                     const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        color: Colors.white,
-                        border: Border.all(color: const Color(0xFFE8DFF8)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _accent.withOpacity(0.05),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
+                    _PaymentTile(
+                      title: 'Cartão de crédito',
+                      icon: const Icon(
+                        Icons.credit_card_rounded,
+                        size: 22,
+                        color: _accent,
                       ),
-                      child: Column(
-                        children: [
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(18),
-                              onTap: () {
-                                setState(() {
-                                  isExpanded = !isExpanded;
-                                  if (isExpanded) {
-                                    _animationController.forward();
-                                  } else {
-                                    _animationController.reverse();
-                                  }
-                                });
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                height: 58,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 14),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
-                                  gradient: isExpanded
-                                      ? const LinearGradient(
-                                          colors: [
-                                            Color(0xFF9747FF),
-                                            Color(0xFF6100FF),
-                                          ],
-                                        )
-                                      : null,
-                                  color: isExpanded ? null : Colors.transparent,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: isExpanded
-                                            ? Colors.white.withOpacity(0.18)
-                                            : const Color(0xFFF7F1FF),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Image.asset(
-                                        'lib/assets/images/icon_card_color.png',
-                                        height: 22,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        'Cartão de crédito',
-                                        style: TextStyle(
-                                          fontFamily: 'Inter',
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                          color: isExpanded
-                                              ? Colors.white
-                                              : _ink,
-                                        ),
-                                      ),
-                                    ),
-                                    RotationTransition(
-                                      turns: _iconRotationAnimation,
-                                      child: Icon(
-                                        Icons.expand_more_rounded,
-                                        color: isExpanded
-                                            ? Colors.white
-                                            : const Color(0xFFB5A9C5),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizeTransition(
-                            sizeFactor: _animationController,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                              child: Column(
-                                children: [
-                                  ...cards.map((card) {
-                                    return PatternedButton(
-                                      textButton: '',
-                                      buttonWithTextLink: false,
-                                      title: card.cardName,
-                                      widget: Image.asset(
-                                        'lib/assets/images/icon_card_color.png',
-                                        height: 22,
-                                      ),
-                                      onTap: () async {
-                                        if (widget.isReservationFlow) {
-                                          Navigator.pop(context, card);
-                                          return;
-                                        }
-                                        final result = await Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => NewCardView(
-                                              id: card.id,
-                                              name: card.name,
-                                              cardName: card.cardName,
-                                              number: card.number,
-                                              validateDate: card.validateDate,
-                                              cvv: card.cvv,
-                                            ),
-                                          ),
-                                        );
-
-                                        if (result is String &&
-                                            result == 'deleted') {
-                                          setState(() {
-                                            cards.removeWhere(
-                                                (c) => c.id == card.id);
-                                          });
-                                        } else if (result is CardModel) {
-                                          setState(() {
-                                            final index = cards.indexWhere(
-                                                (c) => c.id == result.id);
-                                            if (index != -1) {
-                                              cards[index] = result;
-                                            } else {
-                                              cards.add(result);
-                                            }
-                                          });
-                                        }
-                                      },
-                                    );
-                                  }),
-                                  PatternedButton(
-                                    textButton: '',
-                                    buttonWithTextLink: false,
-                                    title: 'Adicionar cartão de crédito',
-                                    widget: Image.asset(
-                                      'lib/assets/images/icon_add_card.png',
-                                      height: 22,
-                                    ),
-                                    onTap: () async {
-                                      final CardModel? newCard =
-                                          await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => NewCardView(),
-                                        ),
-                                      );
-
-                                      if (newCard != null) {
-                                        setState(() {
-                                          cards.add(newCard);
-                                        });
-                                      }
-                                    },
+                      trailing: RotationTransition(
+                        turns: _iconRotationAnimation,
+                        child: Icon(
+                          Icons.expand_more_rounded,
+                          color: isExpanded
+                              ? _accent
+                              : const Color(0xFFB5A9C5),
+                        ),
+                      ),
+                      highlighted: isExpanded,
+                      onTap: _toggleCards,
+                    ),
+                    SizeTransition(
+                      sizeFactor: _animationController,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Column(
+                          children: [
+                            ...cards.map((card) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _PaymentTile(
+                                  title: card.cardName,
+                                  icon: const Icon(
+                                    Icons.credit_card_rounded,
+                                    size: 22,
+                                    color: _accent,
                                   ),
-                                ],
+                                  onTap: () => _openCard(card),
+                                ),
+                              );
+                            }),
+                            _PaymentTile(
+                              title: 'Adicionar cartão de crédito',
+                              icon: const Icon(
+                                Icons.add_card_rounded,
+                                size: 22,
+                                color: _accent,
                               ),
+                              onTap: _addCard,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -402,6 +335,93 @@ class _PagamentosState extends State<Pagamentos>
         fontSize: 16,
         letterSpacing: -0.2,
         color: _ink,
+      ),
+    );
+  }
+}
+
+class _PaymentTile extends StatelessWidget {
+  final String title;
+  final Widget icon;
+  final VoidCallback onTap;
+  final Widget? trailing;
+  final bool highlighted;
+
+  const _PaymentTile({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.trailing,
+    this.highlighted = false,
+  });
+
+  static const _ink = Color(0xFF1C1426);
+  static const _accent = Color(0xFF7C3AED);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: highlighted ? const Color(0xFFF7F1FF) : Colors.white,
+            border: Border.all(
+              color: highlighted
+                  ? const Color(0xFFE0D0FF)
+                  : const Color(0xFFE8DFF8),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(highlighted ? 0.08 : 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: highlighted
+                        ? Colors.white
+                        : const Color(0xFFF7F1FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: highlighted
+                        ? Border.all(color: const Color(0xFFE0D0FF))
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: icon,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: highlighted ? _accent : _ink,
+                    ),
+                  ),
+                ),
+                trailing ??
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFFB5A9C5),
+                    ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

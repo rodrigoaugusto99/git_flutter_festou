@@ -132,10 +132,10 @@ class _MinhasAvaliacoesWidgetState extends State<MinhasAvaliacoesWidget> {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Image.asset(
-                'lib/assets/images/icon_avaliacao.png',
-                width: 22,
-                height: 22,
+              child: const Icon(
+                Icons.star_rounded,
+                size: 22,
+                color: _accent,
               ),
             ),
             title: const Text(
@@ -149,19 +149,46 @@ class _MinhasAvaliacoesWidgetState extends State<MinhasAvaliacoesWidget> {
             ),
             children: feedbacks.isEmpty
                 ? [
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 20),
-                      child: Center(
-                        child: Text(
-                          'Nenhuma avaliação encontrada',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: _muted,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF7F1FF),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Icon(
+                              Icons.star_outline_rounded,
+                              color: _accent,
+                              size: 26,
+                            ),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Nenhuma avaliação encontrada',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: _ink,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Suas avaliações de espaços aparecem aqui.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: _muted,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     ),
                   ]
@@ -237,9 +264,7 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
 
   Future<bool> isMyFeedback() async {
     final user = await UserService().getCurrentUserModel();
-    log("user!.uid == widget.feedback.userId: ${user!.uid == widget.feedback.userId}");
-
-    return user.uid == widget.feedback.userId;
+    return user!.uid == widget.feedback.userId;
   }
 
   @override
@@ -418,6 +443,7 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
 
   Widget _pillButton({
     required String label,
+    required IconData icon,
     required Color color,
     required Color background,
     required Color borderColor,
@@ -435,14 +461,21 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderColor),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -451,8 +484,6 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
 
   @override
   Widget build(BuildContext context) {
-    log('myFeedback!.content: ${myFeedback!.content}');
-    log('widget.feedback.content: ${widget.feedback.content}');
     return space == null
         ? const SizedBox()
         : Padding(
@@ -600,19 +631,27 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () async {
-                          await feedbackService
-                              .toggleLikeFeedback(widget.feedback.id);
-                          _checkUserReaction();
-                        },
-                        child: Image.asset(
-                          'lib/assets/images/icon_like.png',
-                          width: 20,
-                          color: isLiked ? Colors.blue : null,
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () async {
+                            await feedbackService
+                                .toggleLikeFeedback(widget.feedback.id);
+                            _checkUserReaction();
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              isLiked
+                                  ? Icons.thumb_up_rounded
+                                  : Icons.thumb_up_outlined,
+                              size: 18,
+                              color: isLiked ? _accent : _muted,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 4),
                       Text(
                         '(${myFeedback!.likes.length})',
                         style: const TextStyle(
@@ -622,20 +661,28 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
                           color: _muted,
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      GestureDetector(
-                        onTap: () async {
-                          await feedbackService
-                              .toggleDislikeFeedback(widget.feedback.id);
-                          _checkUserReaction();
-                        },
-                        child: Image.asset(
-                          'lib/assets/images/icon_dislike.png',
-                          width: 20,
-                          color: isDisliked ? Colors.red : null,
+                      const SizedBox(width: 10),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () async {
+                            await feedbackService
+                                .toggleDislikeFeedback(widget.feedback.id);
+                            _checkUserReaction();
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              isDisliked
+                                  ? Icons.thumb_down_rounded
+                                  : Icons.thumb_down_outlined,
+                              size: 18,
+                              color: isDisliked ? _danger : _muted,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 4),
                       Text(
                         '(${myFeedback!.dislikes.length})',
                         style: const TextStyle(
@@ -649,6 +696,7 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
                       if (canShowButtons) ...[
                         _pillButton(
                           label: 'Editar',
+                          icon: Icons.edit_rounded,
                           color: _accent,
                           background: const Color(0xFFF7F1FF),
                           borderColor: const Color(0xFFE0D0FF),
@@ -656,12 +704,11 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
                             final updatedFeedback =
                                 await showDialog<AvaliacoesModel>(
                               context: context,
+                              barrierDismissible: false,
                               builder: (context) {
-                                return Dialog(
-                                  child: AvaliacoesPage(
-                                    space: space!,
-                                    feedback: widget.feedback,
-                                  ),
+                                return AvaliacoesPage(
+                                  space: space!,
+                                  feedback: widget.feedback,
                                 );
                               },
                             );
@@ -675,6 +722,7 @@ class _AvaliacoesItemState extends State<AvaliacoesItem> {
                         const SizedBox(width: 8),
                         _pillButton(
                           label: 'Excluir',
+                          icon: Icons.delete_outline_rounded,
                           color: _danger,
                           background: const Color(0xFFFFF0F3),
                           borderColor: const Color(0xFFFFD0D9),

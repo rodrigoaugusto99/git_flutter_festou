@@ -40,6 +40,11 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
   void initState() {
     super.initState();
     checkAuthProvider();
+    inputController.addListener(() {
+      if (inputErrorText != null) {
+        setState(() => inputErrorText = null);
+      }
+    });
   }
 
   @override
@@ -65,7 +70,6 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
       final user = FirebaseAuth.instance.currentUser;
 
       if (user == null || user.email == null) {
-        inputErrorText = 'Erro ao cancelar reserva';
         throw AuthError(message: 'Erro ao cancelar reserva');
       }
 
@@ -81,43 +85,52 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
         await user.reauthenticateWithCredential(credential);
       }
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'invalid-credential') {
+      if (e.code == 'invalid-credential' ||
+          e.code == 'wrong-password' ||
+          e.code == 'INVALID_LOGIN_CREDENTIALS') {
         log('Erro ao cancelar reserva: ${e.code}, ${e.message}');
         throw AuthError(message: 'Senha inválida!');
       }
       log('Erro ao cancelar reserva: ${e.code}, ${e.message}');
       throw AuthError(message: 'Erro ao cancelar reserva');
-    } on AuthError catch (e) {
-      throw AuthError(message: e.message);
+    } on AuthError {
+      rethrow;
     } catch (e) {
       log('Erro desconhecido ao cancelar reserva: $e');
-      throw AuthError(message: e.toString());
+      throw AuthError(message: 'Erro ao cancelar reserva');
     }
   }
 
   Future<void> _confirm() async {
-    final input = inputController.text;
-    final reason = reasonController.text;
+    final input = inputController.text.trim();
+    final reason = reasonController.text.trim();
 
     bool hasError = false;
+    String? nextInputError;
+    String? nextReasonError;
+
     if (input.isEmpty) {
-      inputErrorText = isGoogleProvider
+      nextInputError = isGoogleProvider
           ? 'Por favor, insira seu e-mail.'
           : 'Por favor, insira sua senha.';
       hasError = true;
-    } else {
-      inputErrorText = null;
     }
 
     if (reason.isEmpty) {
-      reasonErrorText = 'Por favor, insira o motivo do cancelamento.';
+      nextReasonError = 'Por favor, insira o motivo do cancelamento.';
       hasError = true;
-    } else {
-      reasonErrorText = null;
     }
 
+    setState(() {
+      inputErrorText = nextInputError;
+      reasonErrorText = nextReasonError;
+    });
+
     if (hasError) {
-      setState(() {});
+      Messages.showError(
+        nextInputError ?? nextReasonError!,
+        context,
+      );
       return;
     }
 
@@ -125,6 +138,7 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
 
     try {
       await validateInput();
+      if (!mounted) return;
       Navigator.of(context).pop(reason);
       await ReservaService()
           .cancelReservation(widget.reservation.id!, reason);
@@ -132,15 +146,23 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
       widget.onReservationCancelled?.call();
       Messages.showSuccess('Reserva cancelada com sucesso!', context);
     } on AuthError catch (e) {
-      inputErrorText = e.message;
-      setState(() => isSubmitting = false);
+      if (!mounted) return;
+      setState(() {
+        inputErrorText = e.message;
+        isSubmitting = false;
+      });
+      Messages.showError(e.message, context);
     } catch (_) {
+      if (!mounted) return;
       setState(() => isSubmitting = false);
+      Messages.showError('Erro ao cancelar reserva', context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final reasonLength = reasonController.text.length;
+
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -189,35 +211,16 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
               ),
               const SizedBox(height: 16),
               if (isGoogleProvider)
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFE8DFF8)),
-                  ),
-                  child: TextFormField(
-                    controller: inputController,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14,
-                      color: _ink,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: 'E-mail',
-                      labelStyle: const TextStyle(
-                        fontFamily: 'Inter',
-                        color: _muted,
-                        fontSize: 13,
-                      ),
-                      errorText: inputErrorText,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                    ),
-                  ),
+                _DialogField(
+                  controller: inputController,
+                  label: 'E-mail',
+                  errorText: inputErrorText,
+                  keyboardType: TextInputType.emailAddress,
+                  onChanged: (_) {
+                    if (inputErrorText != null) {
+                      setState(() => inputErrorText = null);
+                    }
+                  },
                 )
               else
                 PasswordField(
@@ -226,38 +229,18 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
                   errorText: inputErrorText,
                 ),
               const SizedBox(height: 12),
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFE8DFF8)),
-                ),
-                child: TextFormField(
-                  controller: reasonController,
-                  maxLength: 200,
-                  maxLines: 3,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                    color: _ink,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: 'Motivo do cancelamento',
-                    alignLabelWithHint: true,
-                    labelStyle: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: _muted,
-                      fontSize: 13,
-                    ),
-                    errorText: reasonErrorText,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                  ),
-                ),
+              _DialogField(
+                controller: reasonController,
+                label: 'Motivo do cancelamento',
+                errorText: reasonErrorText,
+                maxLength: 200,
+                maxLines: 3,
+                counterText: '$reasonLength/200',
+                onChanged: (_) {
+                  setState(() {
+                    if (reasonErrorText != null) reasonErrorText = null;
+                  });
+                },
               ),
               const SizedBox(height: 18),
               Row(
@@ -343,6 +326,127 @@ class _CancelReservationDialogState extends State<CancelReservationDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DialogField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  final String? errorText;
+  final int? maxLength;
+  final int maxLines;
+  final String? counterText;
+  final TextInputType? keyboardType;
+  final ValueChanged<String>? onChanged;
+
+  const _DialogField({
+    required this.controller,
+    required this.label,
+    this.errorText,
+    this.maxLength,
+    this.maxLines = 1,
+    this.counterText,
+    this.keyboardType,
+    this.onChanged,
+  });
+
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+  static const _danger = Color(0xFFFF4D6D);
+
+  @override
+  Widget build(BuildContext context) {
+    final hasError = errorText != null && errorText!.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+            border: Border.all(
+              color: hasError ? _danger : const Color(0xFFE8DFF8),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _accent.withOpacity(0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: TextField(
+            controller: controller,
+            maxLength: maxLength,
+            maxLines: maxLines,
+            keyboardType: keyboardType,
+            onChanged: onChanged,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w500,
+              fontSize: 14,
+              color: _ink,
+            ),
+            cursorColor: _accent,
+            decoration: InputDecoration(
+              labelText: label,
+              alignLabelWithHint: maxLines > 1,
+              labelStyle: TextStyle(
+                fontFamily: 'Inter',
+                color: hasError ? _danger : _muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              counterText: '',
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
+            ),
+          ),
+        ),
+        if (hasError || counterText != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasError)
+                  Expanded(
+                    child: Text(
+                      errorText!,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _danger,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (counterText != null)
+                  Text(
+                    counterText!,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: _muted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

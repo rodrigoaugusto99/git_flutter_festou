@@ -30,401 +30,370 @@ class NewSpaceCard extends ConsumerStatefulWidget {
 }
 
 class _NewSpaceCardState extends ConsumerState<NewSpaceCard> {
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+
   bool showLottie = false;
   int _currentIndex = 0;
 
+  Color _ratingColor(double averageRating) {
+    if (averageRating >= 4) return const Color(0xFF22A06B);
+    if (averageRating >= 2) return const Color(0xFFE67E22);
+    return const Color(0xFFE5484D);
+  }
+
+  void _toggleFavorite() {
+    final spaceRepository = ref.read(spaceFirestoreRepositoryProvider);
+    setState(() {
+      widget.space.isFavorited = !widget.space.isFavorited;
+      if (widget.space.isFavorited) showLottie = true;
+    });
+    spaceRepository.toggleFavoriteSpace(
+      widget.space.spaceId,
+      widget.space.isFavorited,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final spaceRepository = ref.watch(spaceFirestoreRepositoryProvider);
-
-    void toggle() {
-      setState(() {
-        widget.space.isFavorited = !widget.space.isFavorited;
-      });
-      spaceRepository.toggleFavoriteSpace(
-          widget.space.spaceId, widget.space.isFavorited);
-    }
-
+    final space = widget.space;
+    final rating = double.tryParse(space.averageRating) ?? 0;
+    final images = space.imagesUrl;
     final x = MediaQuery.of(context).size.width;
-    final y = MediaQuery.of(context).size.height;
 
-    Widget myCarousel(bool isReview) {
-      if (isReview == false) {
-        return Stack(
-          children: [
-            if (widget.space.imagesUrl == [])
-              Container(
-                height: 200,
-                width: 300,
-                color: Colors.grey,
-              ),
-            if (widget.space.imagesUrl != [])
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16.0),
-                child: CarouselSlider(
-                  items: widget.space.imagesUrl
-                      .map((imageUrl) => Image.network(
-                            imageUrl,
-                            fit: BoxFit.cover,
-                          ))
-                      .toList(),
-                  options: CarouselOptions(
-                    disableCenter: true,
-                    // enlargeStrategy: CenterPageEnlargeStrategy.scale,
-                    autoPlay: true,
-                    aspectRatio: 16 / 12,
-                    viewportFraction: 1.0,
-                    enableInfiniteScroll: true,
-                    onPageChanged: (index, reason) {
-                      setState(() {
-                        _currentIndex = index;
-                      });
-                    },
-                  ),
-                ),
-              ),
-            if (widget.hasHeart)
-              if (showLottie)
-                Positioned(
-                  left: x * 0.1,
-                  child: Lottie.asset(
-                    'lib/assets/animations/heartBeats.json',
-                    repeat: false,
-                    width: x * 0.72,
-                    onLoaded: (composition) {
-                      Timer(const Duration(seconds: 2), () {
-                        setState(() {
-                          showLottie = false;
-                        });
-                      });
-                    },
-                  ),
-                ),
-            if (widget.hasHeart)
-              Positioned(
-                top: 10,
-                right: 10,
-                child: Container(
-                  decoration: BoxDecoration(
-                      color: const Color.fromARGB(59, 255, 255, 255),
-                      borderRadius: BorderRadius.circular(25)),
-                  width: 50,
-                  height: 50,
-                  child: InkWell(
-                    onTap: toggle,
-                    child: Stack(
-                      children: [
-                        if (!widget.space.isFavorited)
-                          Lottie.asset(
-                            'lib/assets/animations/heartsFalling.json',
-                            height: y * 0.12,
-                          ),
-                        Align(
-                          alignment: Alignment.center,
-                          child: widget.space.isFavorited
-                              ? GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      toggle();
-                                    });
-                                  },
-                                  child: const Icon(
-                                    Icons.favorite,
-                                    color: Colors.red,
-                                  ),
-                                )
-                              : GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      toggle();
-                                      showLottie = true;
-                                    });
-                                  },
-                                  child: const Icon(
-                                    Icons.favorite_outline,
-                                    color: Colors.red,
-                                  ),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: widget.space.imagesUrl.map((url) {
-                  int index = widget.space.imagesUrl.indexOf(url);
-                  return Container(
-                    width: 8.0,
-                    height: 8.0,
-                    margin: const EdgeInsets.symmetric(horizontal: 4.0),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _currentIndex == index
-                          ? const Color(0XFF44300B1)
-                          : Colors.grey.shade300,
-                    ),
-                  );
-                }).toList(),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          UserService().updateLastSeen(space.spaceId);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NewCardInfo(
+                spaceId: space.spaceId,
+                isLocadorFlow: widget.isLocadorFlow,
               ),
             ),
-          ],
-        );
-      } else {
-        return Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16.0),
-              child: CarouselSlider(
-                items: widget.space.imagesUrl
-                    .map((filePath) => Image.file(
-                          File(filePath),
-                          fit: BoxFit.cover,
-                        ))
-                    .toList(),
-                options: CarouselOptions(
-                  autoPlay: true,
-                  aspectRatio: 16 / 12,
-                  viewportFraction: 1.0,
-                  enableInfiniteScroll: true,
-                ),
+          );
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE8DFF8)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF6100FF).withOpacity(0.07),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
-            ),
-            Positioned(
-              top: 20,
-              right: 20,
-              child: InkWell(
-                onTap: toggle,
-                child: widget.space.isFavorited
-                    ? const Icon(
-                        Icons.favorite,
-                        color: Colors.red,
-                      )
-                    : const Icon(
-                        Icons.favorite_outline,
-                        color: Colors.pink,
-                      ),
-              ),
-            ),
-          ],
-        );
-      }
-    }
-
-    final userService = UserService();
-    return GestureDetector(
-      onTap: () {
-        userService.updateLastSeen(widget.space.spaceId);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => NewCardInfo(
-                spaceId: widget.space.spaceId,
-                isLocadorFlow: widget.isLocadorFlow),
+            ],
           ),
-        );
-      },
-      child: Container(
-        //color: Colors.red,
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        height: 380,
-        child: Stack(
-          children: [
-            myCarousel(widget.isReview),
-            Padding(
-              padding: EdgeInsets.only(bottom: y * 0.03),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        width: x * 0.84,
-                        decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            color: Colors.white,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.grey.withOpacity(0.5),
-                                spreadRadius: 2,
-                                blurRadius: 20,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(left: 25),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    capitalizeFirstLetter(widget.space.titulo),
-                                    style: const TextStyle(
-                                        fontFamily: 'RedHatDisplay',
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900),
-                                  ),
-                                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(17),
+                ),
+                child: Stack(
+                  children: [
+                    if (images.isEmpty)
+                      AspectRatio(
+                        aspectRatio: 16 / 10,
+                        child: Container(
+                          color: const Color(0xFFF3EBFF),
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_outlined,
+                              color: _accent,
+                              size: 36,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      CarouselSlider(
+                        items: images.map((imagePath) {
+                          if (widget.isReview) {
+                            return Image.file(
+                              File(imagePath),
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                            );
+                          }
+                          return Image.network(
+                            imagePath,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: const Color(0xFFF3EBFF),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                color: _accent,
                               ),
                             ),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 25),
-                              child: Text(
-                                style: TextStyle(color: Colors.blueGrey[500]),
-                                capitalizeTitle(
-                                    "${widget.space.bairro}, ${widget.space.cidade}"),
-                              ),
-                            ),
-                            Container(
+                          );
+                        }).toList(),
+                        options: CarouselOptions(
+                          aspectRatio: 16 / 10,
+                          viewportFraction: 1,
+                          enableInfiniteScroll: images.length > 1,
+                          autoPlay: images.length > 1,
+                          onPageChanged: (index, reason) {
+                            setState(() => _currentIndex = index);
+                          },
+                        ),
+                      ),
+                    if (images.length > 1)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 10,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(images.length, (index) {
+                            final active = _currentIndex == index;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: active ? 16 : 7,
+                              height: 7,
                               margin:
-                                  const EdgeInsets.only(left: 25, right: 25),
-                              child: const Divider(
-                                thickness: 0.8,
-                                color: Color(0XFF44300B1),
+                                  const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(99),
+                                color: active
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.45),
                               ),
-                            ),
-                            Padding(
-                              padding:
-                                  const EdgeInsets.only(left: 20, right: 30),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceEvenly,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(5),
-                                          color: _getColor(
-                                            double.parse(
-                                                widget.space.averageRating),
-                                          ),
-                                        ),
-                                        height: y * 0.035,
-                                        width: x * 0.07,
-                                        child: Center(
-                                          child: Text(
-                                            double.parse(
-                                                    widget.space.averageRating)
-                                                .toStringAsFixed(1),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                          style: const TextStyle(
-                                            color: Color(0xff5E5E5E),
-                                          ),
-                                          '(${widget.space.numComments})'),
-                                    ],
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 20),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                            gradient: const LinearGradient(
-                                              colors: [
-                                                Color(0xff9747FF),
-                                                Color(0xff44300b1),
-                                              ],
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                            ),
-                                          ),
-                                          width: 20,
-                                          height: 20,
-                                          child: const Icon(
-                                            Icons.attach_money,
-                                            size: 15,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          style: const TextStyle(
-                                              color: Color(0XFF44300B1),
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700),
-                                          "R\$${widget.space.preco}/h",
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                        left: 20, right: 0),
-                                    child: Row(
-                                      children: [
-                                        ShaderMask(
-                                          shaderCallback: (Rect bounds) {
-                                            return const LinearGradient(
-                                              colors: [
-                                                Color(0xff9747FF),
-                                                Color(0xff4300b1),
-                                              ],
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                            ).createShader(bounds);
-                                          },
-                                          child: const Icon(
-                                            Icons.favorite,
-                                            size: 20,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                            style: const TextStyle(
-                                              color: Color(0XFF44300B1),
-                                            ),
-                                            widget.space.numLikes.toString()),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF6100FF).withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
                             ),
                           ],
                         ),
+                        child: Text(
+                          'R\$ ${space.preco}/h',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (widget.hasHeart) ...[
+                      if (showLottie)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: Center(
+                              child: Lottie.asset(
+                                'lib/assets/animations/heartBeats.json',
+                                repeat: false,
+                                width: x * 0.45,
+                                onLoaded: (composition) {
+                                  Timer(const Duration(seconds: 2), () {
+                                    if (mounted) {
+                                      setState(() => showLottie = false);
+                                    }
+                                  });
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        top: 12,
+                        left: 12,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: _toggleFavorite,
+                            borderRadius: BorderRadius.circular(14),
+                            child: Ink(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                color: Colors.white.withOpacity(0.92),
+                                border: Border.all(
+                                  color: const Color(0xFFE8DFF8),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.08),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                space.isFavorited
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_outline_rounded,
+                                size: 20,
+                                color: space.isFavorited
+                                    ? const Color(0xFFFF4D6D)
+                                    : _ink,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            )
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      capitalizeTitle(space.titulo),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 15,
+                          color: _muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            capitalizeTitle('${space.bairro}, ${space.cidade}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: _muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _ratingColor(rating),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                rating.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '(${space.numComments})',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _muted,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3EBFF),
+                            borderRadius: BorderRadius.circular(8),
+                            border:
+                                Border.all(color: const Color(0xFFE0D0FF)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.favorite_rounded,
+                                size: 14,
+                                color: _accent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${space.numLikes}',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: _accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
-  }
-}
-
-//CRIAR UMA CLASSE UTILITIES
-
-Color _getColor(double averageRating) {
-  if (averageRating >= 4) {
-    return Colors.green; // Ícone verde para rating maior ou igual a 4
-  } else if (averageRating >= 2 && averageRating < 4) {
-    return Colors.orange; // Ícone laranja para rating entre 2 e 4 (exclusive)
-  } else {
-    return Colors.red; // Ícone vermelho para rating abaixo de 2
   }
 }
 

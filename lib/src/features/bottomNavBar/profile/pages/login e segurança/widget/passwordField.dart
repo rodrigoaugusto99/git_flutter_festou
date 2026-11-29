@@ -30,18 +30,27 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) {
+    final externalError = widget.errorText;
+    final hasExternalError =
+        externalError != null && externalError.isNotEmpty;
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: widget.padding, vertical: 5),
       child: FormField<String>(
         validator: (value) {
-          if (widget.errorText?.isNotEmpty == true) return widget.errorText;
+          if (hasExternalError) return externalError;
           if (widget.validator != null) {
             return widget.validator!(widget.controller.text);
           }
           return null;
         },
         builder: (state) {
-          final hasError = state.hasError;
+          final displayError = hasExternalError
+              ? externalError
+              : (state.hasError ? state.errorText : null);
+          final hasError =
+              displayError != null && displayError.isNotEmpty;
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -110,7 +119,7 @@ class _PasswordFieldState extends State<PasswordField> {
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Text(
-                    state.errorText!,
+                    displayError,
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,

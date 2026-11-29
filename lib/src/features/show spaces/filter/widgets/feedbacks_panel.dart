@@ -27,7 +27,6 @@ class _FeedbacksPanelState extends State<FeedbacksPanel> {
   }
 
   bool isButtonActive(String note) {
-    // Extract the numeric part of the note and compare
     double selectedValue = double.parse(selectedNote.replaceAll('+', ''));
     double noteValue = double.parse(note.replaceAll('+', ''));
     return noteValue >= selectedValue;
@@ -38,82 +37,92 @@ class _FeedbacksPanelState extends State<FeedbacksPanel> {
     selectedNote = widget.selectedNotes.isNotEmpty
         ? '${widget.selectedNotes.map((e) => double.parse(e.replaceAll('+', ''))).reduce((a, b) => a < b ? a : b)}+'
         : '0+';
+
+    const notes = <({String label, Color color})>[
+      (label: '1+', color: Colors.red),
+      (label: '2+', color: Colors.orange),
+      (label: '3+', color: Color.fromARGB(255, 108, 209, 112)),
+      (label: '4+', color: Colors.green),
+      (label: '5+', color: Color.fromARGB(255, 9, 134, 13)),
+    ];
+
     return SizedBox(
       width: double.infinity,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(
-            height: 16,
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 30.0),
-              child: Text(
-                widget.text,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+          Text(
+            widget.text,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1C1426),
             ),
           ),
-          const SizedBox(
-            height: 16,
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 8.0;
+              // Mesma largura dos dias (grid de 4 colunas)
+              const columns = 4;
+              final itemWidth =
+                  (constraints.maxWidth - spacing * 4 * (columns - 1)) /
+                      columns;
+
+              Widget chip(({String label, Color color}) note) {
+                return SizedBox(
+                  width: itemWidth,
+                  height: 44,
+                  child: _NoteChip(
+                    label: note.label,
+                    isActive: isButtonActive(
+                      note.label.replaceAll('+', ''),
+                    ),
+                    onNotePressed: updateSelectedNote,
+                    color: note.color,
+                  ),
+                );
+              }
+
+              List<Widget> withGaps(List<Widget> items) {
+                final out = <Widget>[];
+                for (var i = 0; i < items.length; i++) {
+                  if (i > 0) out.add(const SizedBox(width: spacing));
+                  out.add(items[i]);
+                }
+                return out;
+              }
+
+              // 3 + 2 centralizados
+              return Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: withGaps(notes.take(3).map(chip).toList()),
+                  ),
+                  const SizedBox(height: spacing),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: withGaps(notes.skip(3).map(chip).toList()),
+                  ),
+                ],
+              );
+            },
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ButtonDay(
-                  label: '1+',
-                  isActive: isButtonActive('1'),
-                  onNotePressed: updateSelectedNote,
-                  color: Colors.red,
-                ),
-                ButtonDay(
-                  label: '2+',
-                  isActive: isButtonActive('2'),
-                  onNotePressed: updateSelectedNote,
-                  color: Colors.orange,
-                ),
-                ButtonDay(
-                  label: '3+',
-                  isActive: isButtonActive('3'),
-                  onNotePressed: updateSelectedNote,
-                  color: const Color.fromARGB(255, 108, 209, 112),
-                ),
-                ButtonDay(
-                  label: '4+',
-                  isActive: isButtonActive('4'),
-                  onNotePressed: updateSelectedNote,
-                  color: Colors.green,
-                ),
-                ButtonDay(
-                  label: '5+',
-                  isActive: isButtonActive('5'),
-                  onNotePressed: updateSelectedNote,
-                  color: const Color.fromARGB(255, 9, 134, 13),
-                ),
-              ],
-            ),
-          )
         ],
       ),
     );
   }
 }
 
-class ButtonDay extends StatelessWidget {
+class _NoteChip extends StatelessWidget {
   final String label;
   final Color color;
   final bool isActive;
   final ValueChanged<String> onNotePressed;
 
-  const ButtonDay({
-    super.key,
+  const _NoteChip({
     required this.label,
     required this.color,
     required this.isActive,
@@ -122,24 +131,24 @@ class ButtonDay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(5.0),
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => onNotePressed(label),
-        child: Container(
-          width: 56,
-          height: 56,
+        child: Ink(
           decoration: BoxDecoration(
             color: isActive ? color : Colors.grey,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Center(
             child: Text(
               label,
               style: const TextStyle(
+                fontFamily: 'Inter',
                 color: Colors.white,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
               ),
             ),
           ),

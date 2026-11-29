@@ -7,6 +7,7 @@ import 'package:festou/src/core/providers/application_providers.dart';
 import 'package:festou/src/core/ui/helpers/messages.dart';
 import 'package:festou/src/features/bottomNavBar/profile/pages/widgets/logout_dialog.dart';
 import 'package:festou/src/features/login/login_page.dart';
+import 'package:intl/intl.dart';
 
 class PrivacyPolicyPage extends ConsumerStatefulWidget {
   final bool duringLogin;
@@ -54,11 +55,18 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
   ''';
 
   bool _isAccepted = false;
+  DateTime? _acceptedAt;
 
   @override
   void initState() {
     super.initState();
     _fetchPrivacyPolicyAcceptance();
+  }
+
+  DateTime? _parseAcceptedAt(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
   }
 
   void _fetchPrivacyPolicyAcceptance() async {
@@ -70,11 +78,12 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
       if (userQuery.docs.isNotEmpty) {
         final userDoc = userQuery.docs.first;
         final userData = userDoc.data();
-        if (userData.containsKey('privacy_policy_acceptance')) {
-          setState(() {
-            _isAccepted = userData['privacy_policy_acceptance'] ?? false;
-          });
-        }
+        setState(() {
+          _isAccepted = userData['privacy_policy_acceptance'] ?? false;
+          _acceptedAt = _isAccepted
+              ? _parseAcceptedAt(userData['privacy_policy_accepted_at'])
+              : null;
+        });
       }
     }
   }
@@ -90,8 +99,17 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
 
         if (_isAccepted) {
           try {
-            await userDocRef.set(
-                {'privacy_policy_acceptance': true}, SetOptions(merge: true));
+            final now = DateTime.now();
+            final payload = <String, dynamic>{
+              'privacy_policy_acceptance': true,
+            };
+            if (_acceptedAt == null) {
+              payload['privacy_policy_accepted_at'] = Timestamp.fromDate(now);
+            }
+            await userDocRef.set(payload, SetOptions(merge: true));
+            if (_acceptedAt == null) {
+              setState(() => _acceptedAt = now);
+            }
             Messages.showSuccess('Aceite atualizado com sucesso', context);
             if (!widget.duringLogin) {
               Navigator.of(context).pop(false);
@@ -112,7 +130,12 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
 
           if (confirmLogout == true) {
             await userDocRef.set(
-                {'privacy_policy_acceptance': false}, SetOptions(merge: true));
+              {
+                'privacy_policy_acceptance': false,
+                'privacy_policy_accepted_at': FieldValue.delete(),
+              },
+              SetOptions(merge: true),
+            );
             await FirebaseAuth.instance.signOut();
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -313,9 +336,37 @@ class _PrivacyPolicyPageState extends ConsumerState<PrivacyPolicyPage> {
                       ),
                     ],
                   ),
-                  child: Html(
-                    data: privacyPolicyHtml,
-                    style: _htmlStyles,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Html(
+                        data: privacyPolicyHtml,
+                        style: _htmlStyles,
+                      ),
+                      if (_isAccepted && _acceptedAt != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F1FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border:
+                                Border.all(color: const Color(0xFFE0D0FF)),
+                          ),
+                          child: Text(
+                            'Esta política foi aceita dia ${DateFormat('dd/MM/yyyy').format(_acceptedAt!)}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

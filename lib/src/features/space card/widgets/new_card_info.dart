@@ -85,10 +85,9 @@ class _NewCardInfoState extends State<NewCardInfo>
   void showRatingDialog(SpaceModel space, ReservationModel reservation) {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) {
-        return Dialog(
-          child: AvaliacoesPage(space: space, reservation: reservation),
-        );
+        return AvaliacoesPage(space: space, reservation: reservation);
       },
     );
   }
@@ -971,55 +970,111 @@ class _NewCardInfoState extends State<NewCardInfo>
           const SizedBox(height: 24),
           if (feedbacks != null) ...[
             if (feedbacks!.isEmpty)
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 20),
-                  const Icon(
-                    Icons.forum_sharp,
-                    size: 60,
-                    color: Colors.grey,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Ainda não há avaliações',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF7FC),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE8DFF8)),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF7F1FF),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE0D0FF)),
+                      ),
+                      child: const Icon(
+                        Icons.star_outline_rounded,
+                        size: 32,
+                        color: Color(0xFF7C3AED),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (!isEditing && canLeaveReview) ...[
+                    const SizedBox(height: 16),
                     const Text(
-                      'Seja o primeiro a avaliar este espaço!',
+                      'Ainda sem avaliações',
                       style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1C1426),
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 20),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        showRatingDialog(space!, validReservations.last);
-                      },
-                      icon: const Icon(Icons.star_border, color: Colors.white),
-                      label: const Text(
-                        'Avaliar agora',
-                        style: TextStyle(color: Colors.white),
+                    const SizedBox(height: 6),
+                    Text(
+                      !isEditing && canLeaveReview
+                          ? 'Sua opinião ajuda outras pessoas a escolherem com confiança.'
+                          : 'Assim que alguém avaliar este espaço, o feedback aparece aqui.',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF8A8096),
+                        height: 1.4,
                       ),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
-                        backgroundColor: const Color(0xff9747FF),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (!isEditing && canLeaveReview) ...[
+                      const SizedBox(height: 18),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            showRatingDialog(space!, validReservations.last);
+                          },
+                          borderRadius: BorderRadius.circular(14),
+                          child: Ink(
+                            height: 46,
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFF9747FF),
+                                  Color(0xFF6100FF),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      const Color(0xFF7C3AED).withOpacity(0.25),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Avaliar agora',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             if (feedbacks!.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -2314,55 +2369,22 @@ class _NewCardInfoState extends State<NewCardInfo>
                         ],
                       )
                     : isMySpace
-                        ? GestureDetector(
-                            onTap: () {
-                              if (isMySpace) return;
-                              validateUserData(user!, context);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 20, vertical: 8),
-                              decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(50),
-                                  color: Colors.grey),
-                              child: const Text(
-                                'Alugar',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
+                        ? _LocadorActionButton(
+                            label: 'Este é o seu espaço',
+                            icon: Icons.home_work_rounded,
+                            variant: _LocadorActionVariant.secondary,
+                            onTap: () {},
                           )
-                        : GestureDetector(
+                        : _LocadorActionButton(
+                            label: 'Alugar',
+                            icon: Icons.event_available_rounded,
+                            variant: _LocadorActionVariant.primary,
                             onTap: () async {
-                              if (isMySpace) return;
-                              UserModel? currentUser =
+                              final currentUser =
                                   await UserService().getCurrentUserModel();
-                              validateUserData(currentUser!, context);
+                              if (currentUser == null || !mounted) return;
+                              validateUserData(currentUser, context);
                             },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 20, vertical: 8),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(50),
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xff9747FF),
-                                    Color(0xff44300b1),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                ),
-                              ),
-                              child: const Text(
-                                'Alugar',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
                           ),
                 ),
               ),

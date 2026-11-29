@@ -57,10 +57,10 @@ class MinhasAvaliacoesPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: Image.asset(
-                    'lib/assets/images/icon_avaliacao.png',
-                    width: 22,
-                    height: 22,
+                  child: const Icon(
+                    Icons.star_rounded,
+                    size: 22,
+                    color: _accent,
                   ),
                 ),
                 title: const Text(

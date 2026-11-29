@@ -13,85 +13,58 @@ class WeekDaysPanel extends StatelessWidget {
     super.key,
   });
 
+  static const _ink = Color(0xFF1C1426);
+
   @override
   Widget build(BuildContext context) {
     if (availableDays.isEmpty) {
       availableDays = ['Seg, Ter, Qua, Qui, Sex, Sab, Dom'];
     }
+
+    final days = ListConstants.availableDays;
+
     return SizedBox(
       width: double.infinity,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(
-            height: 24,
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 30.0),
-              child: Text(
-                text,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+          Text(
+            text,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: _ink,
             ),
           ),
-          const SizedBox(
-            height: 16,
-          ),
-          //rolagem caso dispositivo pequeno
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(
-                ListConstants.availableDays.length,
-                (index) {
-                  final day = ListConstants.availableDays[index];
-                  final isSelected = availableDays
-                      .contains(day); // Verifique se o serviço está selecionado
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 8.0;
+              // 4 por linha: 4 + 3, com a 2ª linha centralizada
+              const columns = 4;
+              final itemWidth =
+                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
 
-                  return ButtonDay(
-                    onDayPressed: onDayPressed,
-                    label: day,
-                    isSelected: isSelected,
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                alignment: WrapAlignment.center,
+                children: days.map((day) {
+                  final isSelected = availableDays.contains(day);
+                  return SizedBox(
+                    width: itemWidth,
+                    height: 44,
+                    child: ButtonDay(
+                      onDayPressed: onDayPressed,
+                      label: day,
+                      isSelected: isSelected,
+                    ),
                   );
-                },
-              ),
-              /*ButtonDay(
-                  label: 'Seg',
-                  onDayPressed: onDayPressed,
-                  
-                ),
-                ButtonDay(
-                  label: 'Ter',
-                  onDayPressed: onDayPressed,
-                ),
-                ButtonDay(
-                  label: 'Qua',
-                  onDayPressed: onDayPressed,
-                ),
-                ButtonDay(
-                  label: 'Qui',
-                  onDayPressed: onDayPressed,
-                ),
-                ButtonDay(
-                  label: 'Sex',
-                  onDayPressed: onDayPressed,
-                ),
-                ButtonDay(
-                  label: 'Sab',
-                  onDayPressed: onDayPressed,
-                ),
-                ButtonDay(
-                  label: 'Dom',
-                  onDayPressed: onDayPressed,
-                ),*/
-            ),
-          )
+                }).toList(),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -115,42 +88,41 @@ class ButtonDay extends StatefulWidget {
 }
 
 class _ButtonDayState extends State<ButtonDay> {
-  //1 - variavel de estado
-  var selected = false;
+  static const _ink = Color(0xFF1C1426);
+  static const _accent = Color(0xFF7C3AED);
+
   @override
   Widget build(BuildContext context) {
     final ButtonDay(:onDayPressed, :label) = widget;
-    //1 - variaveis esteticas que mudam com o clique
-    final textColor = widget.isSelected ? Colors.white : Colors.brown;
-    var buttonColor = widget.isSelected ? Colors.brown : Colors.white;
+    final textColor = widget.isSelected ? Colors.white : _ink;
+    final buttonColor = widget.isSelected ? _accent : Colors.white;
+    final borderColor =
+        widget.isSelected ? _accent : const Color(0xFFE8DFF8);
 
-    return Padding(
-      padding: const EdgeInsets.all(5.0),
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        //se for pra desabilitar, botao inclicavel.(onTap null)
+        borderRadius: BorderRadius.circular(12),
         onTap: () {
-          //no onTap do botao que inverte o estado dele
           setState(() {
             onDayPressed(label);
             widget.isSelected = !widget.isSelected;
           });
         },
-        child: Container(
-          width: 40,
-          height: 56,
+        child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            //1- variavel estetica
+            borderRadius: BorderRadius.circular(12),
             color: buttonColor,
+            border: Border.all(color: borderColor),
           ),
           child: Center(
             child: Text(
               label,
               style: TextStyle(
-                //1- variavel estetica
+                fontFamily: 'Inter',
                 color: textColor,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
               ),
             ),
           ),
