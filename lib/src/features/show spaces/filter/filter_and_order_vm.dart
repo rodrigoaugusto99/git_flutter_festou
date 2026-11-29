@@ -103,6 +103,13 @@ class FilterAndOrderVm extends _$FilterAndOrderVm {
   @override
   FilterAndOrderState build() => FilterAndOrderState.initial();
 
+  static const _allDays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
+
+  bool _hasDaysFilter(List<String> availableDays) {
+    return availableDays.length != _allDays.length ||
+        !_allDays.every(availableDays.contains);
+  }
+
   Future<void> filter() async {
     final FilterAndOrderState(
       :selectedTypes,
@@ -117,8 +124,9 @@ class FilterAndOrderVm extends _$FilterAndOrderVm {
 
     List<DocumentSnapshot> filteredByDays = [];
 
-    if (availableDays.isNotEmpty) {
-      // Mapa para traduzir os dias
+    // Só restringe por dias se o usuário alterou a semana padrão.
+    // Com todos os dias (padrão), não exige disponibilidade nos 7 dias.
+    if (_hasDaysFilter(availableDays) && availableDays.isNotEmpty) {
       const Map<String, String> daysMap = {
         "Seg": "monday",
         "Ter": "tuesday",
@@ -129,13 +137,10 @@ class FilterAndOrderVm extends _$FilterAndOrderVm {
         "Dom": "sunday",
       };
 
-      // Pegar o primeiro dia e traduzi-lo
       String? translatedDay = daysMap[availableDays.first];
       if (translatedDay == null) {
         log("Dia não reconhecido: ${availableDays.first}");
-        // return;
       }
-      // Use apenas o primeiro dia para a consulta inicial
       query = query.where('weekdays.$translatedDay', isNull: false);
 
       QuerySnapshot daysSnapshot = await query.get();
@@ -144,12 +149,13 @@ class FilterAndOrderVm extends _$FilterAndOrderVm {
       filteredByDays.removeWhere((doc) {
         return availableDays.any((day) {
           String? translatedDay = daysMap[day];
-          // Verifique se a chave traduzida existe e não é nula
           return translatedDay != null &&
               doc['weekdays'][translatedDay] == null;
         });
       });
-      log("xx");
+    } else {
+      final snapshot = await query.get();
+      filteredByDays = snapshot.docs;
     }
 
     // Step 2: Filter by selectedServices

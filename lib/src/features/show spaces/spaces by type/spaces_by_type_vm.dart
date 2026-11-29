@@ -54,6 +54,25 @@ class SpacesByTypeVm extends ChangeNotifier {
     notifyListeners();
   }
 
+  void applyExternalFilter(List<SpaceModel> spaces) {
+    showSpacesByType = false;
+    showFiltered = true;
+    _filteredList = List<SpaceModel>.from(spaces);
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void clearExternalFilter() {
+    if (controller.text.trim().isEmpty) {
+      showSpacesByType = true;
+      showFiltered = false;
+      _filteredList.clear();
+      notifyListeners();
+      return;
+    }
+    onChangedSearch(controller.text, _selectedTypes);
+  }
+
   Future<void> onChangedSearch(String value, List<String> types) async {
     if (value.isEmpty) {
       showSpacesByType = true;

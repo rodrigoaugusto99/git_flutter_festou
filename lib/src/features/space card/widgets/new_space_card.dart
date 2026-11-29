@@ -16,6 +16,7 @@ class NewSpaceCard extends ConsumerStatefulWidget {
   final bool hasHeart;
   final bool smallOne;
   bool isLocadorFlow;
+  final ValueChanged<bool>? onFavoriteChanged;
   NewSpaceCard({
     super.key,
     required this.space,
@@ -23,6 +24,7 @@ class NewSpaceCard extends ConsumerStatefulWidget {
     required this.hasHeart,
     this.isLocadorFlow = false,
     this.smallOne = false,
+    this.onFavoriteChanged,
   });
 
   @override
@@ -53,6 +55,7 @@ class _NewSpaceCardState extends ConsumerState<NewSpaceCard> {
       widget.space.spaceId,
       widget.space.isFavorited,
     );
+    widget.onFavoriteChanged?.call(widget.space.isFavorited);
   }
 
   @override

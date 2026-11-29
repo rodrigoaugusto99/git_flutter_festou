@@ -11,7 +11,6 @@ import 'package:festou/src/features/register/space/widgets/type_panel.dart';
 import 'package:festou/src/features/register/space/widgets/weekdays_panel.dart';
 import 'package:festou/src/features/show%20spaces/filter/filter_and_order_state.dart';
 import 'package:festou/src/features/show%20spaces/filter/filter_and_order_vm.dart';
-import 'package:festou/src/features/show%20spaces/filter/new_page_filtered.dart';
 import 'package:festou/src/features/show%20spaces/filter/widgets/feedbacks_panel.dart';
 import 'package:festou/src/features/show%20spaces/spaces%20by%20type/spaces_by_type_vm.dart';
 import 'package:festou/src/features/space%20card/widgets/new_space_card.dart';
@@ -30,11 +29,11 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
   static const _ink = Color(0xFF1C1426);
   static const _muted = Color(0xFF8A8096);
   static const _accent = Color(0xFF7C3AED);
-
   List<String> searchHistory = [];
   late SpacesByTypeVm spaceByTypeViewModel;
   final PagingController<DocumentSnapshot?, SpaceModel> pagingController =
       PagingController(firstPageKey: null);
+  bool _filtersApplied = false;
 
   @override
   void initState() {
@@ -93,9 +92,9 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
     ref.listen(filterAndOrderVmProvider, (_, state) {
       switch (state) {
         case FilterAndOrderState(status: FilterAndOrderStateStatus.success):
-          Navigator.pushReplacement(context,
-              MaterialPageRoute(builder: (context) => const NewPageFiltered()));
-        //Messages.showSuccess('Filtrado com sucesso!', context);
+          setState(() => _filtersApplied = true);
+          spaceByTypeViewModel.applyExternalFilter(state.filteredSpaces);
+          Messages.showSuccess('Filtros aplicados', context);
         case FilterAndOrderState(status: FilterAndOrderStateStatus.error):
           Messages.showError('Erro ao filtrar espaços', context);
       }
@@ -309,6 +308,9 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
                             child: InkWell(
                               onTap: () async {
                                 await filterAnOrderVm.filter();
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
                               },
                               borderRadius: BorderRadius.circular(14),
                               child: Ink(
@@ -399,6 +401,9 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
                       ],
                     ),
                   ),
+                  if (_filtersApplied ||
+                      spaceByTypeViewModel.controller.text.trim().isNotEmpty)
+                    _buildResultsInfoBar(),
                   Expanded(child: _buildBody()),
                 ],
               ),
@@ -535,6 +540,79 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
     );
   }
 
+  void _clearAppliedFilters() {
+    ref.read(filterAndOrderVmProvider.notifier).redefinir();
+    setState(() => _filtersApplied = false);
+    spaceByTypeViewModel.clearExternalFilter();
+  }
+
+  String _resultsLabel(int count, String query, bool hasFilters) {
+    final n = count == 1 ? '1 resultado' : '$count resultados';
+    if (query.isNotEmpty) {
+      return hasFilters ? '$n para "$query" com filtros' : '$n para "$query"';
+    }
+    return hasFilters ? '$n com filtros' : n;
+  }
+
+  Widget _buildResultsInfoBar() {
+    final query = spaceByTypeViewModel.controller.text.trim();
+    final resultCount = spaceByTypeViewModel.getFiltered.length;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F1FF),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: const Color(0xFFE0D0FF)),
+            ),
+            child: Icon(
+              _filtersApplied ? Icons.tune_rounded : Icons.auto_awesome_rounded,
+              size: 16,
+              color: _accent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _resultsLabel(resultCount, query, _filtersApplied),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _ink,
+              ),
+            ),
+          ),
+          if (_filtersApplied)
+            TextButton(
+              onPressed: _clearAppliedFilters,
+              style: TextButton.styleFrom(
+                foregroundColor: _accent,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Limpar filtros',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFilterButton(VoidCallback onTap) {
     return Material(
       color: Colors.transparent,
@@ -559,12 +637,32 @@ class _SpacesByTypePageState extends ConsumerState<SpacesByTypePage> {
               ),
             ],
           ),
-          child: Center(
-            child: Image.asset(
-              'lib/assets/images/icon_filtro.png',
-              width: 20,
-              height: 20,
-            ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Image.asset(
+                'lib/assets/images/icon_filtro.png',
+                width: 20,
+                height: 20,
+              ),
+              if (_filtersApplied)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF6100FF),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
