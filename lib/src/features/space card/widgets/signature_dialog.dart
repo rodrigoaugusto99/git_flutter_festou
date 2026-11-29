@@ -49,6 +49,8 @@ class _SignatureDialogState extends State<SignatureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final maxH = MediaQuery.of(context).size.height * 0.42;
+
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
@@ -61,45 +63,69 @@ class _SignatureDialogState extends State<SignatureDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ProfileActionDialog.titleText('Assinar'),
+            const SizedBox(height: 6),
+            const Text(
+              'Desenhe sua assinatura no campo abaixo',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF8A8096),
+              ),
+            ),
             const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Stack(
-                key: Keys.kSignaturePaper,
-                children: [
-                  ImagePainter.asset(
-                    'lib/assets/images/background_assinatura.png',
-                    key: imageKey,
-                    controller: imagePainterController!,
-                    selectedColor: Colors.black,
-                    showControls: false,
+            SizedBox(
+              width: double.infinity,
+              height: maxH.clamp(180.0, 280.0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFE8DFF8)),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => imagePainterController!.clear(),
-                        borderRadius: BorderRadius.circular(10),
-                        child: Ink(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
+                  child: Stack(
+                    key: Keys.kSignaturePaper,
+                    fit: StackFit.expand,
+                    children: [
+                      ImagePainter.asset(
+                        'lib/assets/images/background_assinatura.png',
+                        key: imageKey,
+                        controller: imagePainterController!,
+                        selectedColor: Colors.black,
+                        showControls: false,
+                      ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => imagePainterController!.clear(),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE8DFF8)),
-                          ),
-                          child: const Icon(
-                            Icons.undo_rounded,
-                            size: 18,
-                            color: Color(0xFF7C3AED),
+                            child: Ink(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFE8DFF8),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.undo_rounded,
+                                size: 18,
+                                color: Color(0xFF7C3AED),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 16),

@@ -2,7 +2,6 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 import 'dart:developer' as dev;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -31,38 +30,6 @@ import 'package:festou/src/services/user_service.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 
-class DialogBubble extends StatelessWidget {
-  final String text;
-
-  const DialogBubble({super.key, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(8.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8.0),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 4.0,
-            spreadRadius: 2.0,
-            offset: Offset(2, 2),
-          ),
-        ],
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.black,
-          fontSize: 12.0,
-        ),
-      ),
-    );
-  }
-}
-
 // ignore: must_be_immutable
 class ResumoReservaPage extends StatefulWidget {
   SummaryData summaryData;
@@ -85,93 +52,84 @@ class ResumoReservaPage extends StatefulWidget {
   State<ResumoReservaPage> createState() => _ResumoReservaPageState();
 }
 
-class PointedTriangle extends StatelessWidget {
-  const PointedTriangle({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      bottom: -10,
-      left: -10,
-      child: Transform.rotate(
-        angle: pi / 0.378, // ângulo de rotação em radianos (90 graus)
-        child: CustomPaint(
-          size: const Size(40, 40),
-          painter: TrianglePainter(),
-        ),
-      ),
-    );
-  }
-}
-
-class TrianglePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xffD9D9D9)
-      ..style = PaintingStyle.fill;
-
-    final path = Path();
-    path.moveTo(size.width / 3, 0);
-    path.lineTo(size.width, size.height);
-    path.lineTo(1, size.height);
-    path.close();
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
-  }
-}
-
 class _ResumoReservaPageState extends State<ResumoReservaPage> {
   OverlayEntry? _overlayEntry;
 
   void _showPopup(BuildContext context, Offset offset) {
     if (_overlayEntry != null) {
-      _overlayEntry!.remove();
-      _overlayEntry = null;
+      _removePopup();
       return;
     }
 
-    final adjustedOffset = offset - const Offset(50, 50);
+    final screen = MediaQuery.of(context).size;
+    const tooltipWidth = 240.0;
+    final left = (offset.dx - tooltipWidth / 2)
+        .clamp(16.0, screen.width - tooltipWidth - 16);
+    final top = (offset.dy - 150).clamp(24.0, screen.height - 220);
 
     _overlayEntry = OverlayEntry(
-      // canSizeOverlay: true,
-      builder: (context) => GestureDetector(
-        onTap: () {},
+      builder: (context) => Material(
+        color: Colors.transparent,
         child: Stack(
           children: [
-            GestureDetector(
-              onTap: () => _removePopup(),
-              child: Container(
-                color: Colors.transparent,
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _removePopup,
+                child: const ColoredBox(color: Colors.transparent),
               ),
             ),
             Positioned(
-              left: adjustedOffset.dx + 75,
-              top: adjustedOffset.dy - 130,
-              child: Material(
-                color: Colors.transparent,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Positioned(
-                      bottom: -5,
-                      left: -5,
-                      child: PointedTriangle(),
+              left: left,
+              top: top,
+              child: Container(
+                width: tooltipWidth,
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE8DFF8)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF7C3AED).withOpacity(0.12),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xffD9D9D9),
-                        borderRadius: BorderRadius.circular(20.0),
+                  ],
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: Color(0xFF7C3AED),
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Taxa Concierge',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1C1426),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'A Taxa Concierge é cobrada para manter a aplicação no ar. Sem ela, não seria possível reunir os melhores espaços para o seu evento.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        height: 1.45,
+                        color: Color(0xFF8A8096),
                       ),
-                      child: const Text(
-                          'A Taxa Concierge é\ncobrada para manter\na aplicação no ar,\nsem ela não seria \npossível reunir-mos\nos melhores espaços\npara que o seu\nevento aconteça!'),
                     ),
                   ],
                 ),
@@ -192,6 +150,13 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
 
   void _handleTap(BuildContext context, TapDownDetails details) {
     _showPopup(context, details.globalPosition);
+  }
+
+  @override
+  void dispose() {
+    _removePopup();
+    cupomController.dispose();
+    super.dispose();
   }
 
   UserModel? userModel;
@@ -568,14 +533,21 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
     setFuckingState();
   }
 
+  static const _bg = Color(0xFFFAF7FC);
+  static const _ink = Color(0xFF1C1426);
+  static const _muted = Color(0xFF8A8096);
+  static const _accent = Color(0xFF7C3AED);
+  static const _border = Color(0xFFE8DFF8);
+  static const _soft = Color(0xFFF7F1FF);
+
+  int _imageIndex = 0;
+
   @override
   Widget build(BuildContext context) {
-    //dev.log(name: 'widget.cupomModel!.codigo', widget.cupomModel!.codigo);
-    //dev.log(name: 'cupomModel!.codigo', cupomModel!.codigo);
     int hoursDifference =
         widget.summaryData.checkOutTime - widget.summaryData.checkInTime + 1;
     if (hoursDifference < 0) {
-      hoursDifference += 24; // Adjust for crossing midnight
+      hoursDifference += 24;
     }
     String formattedDate = DateFormat("d 'de' MMMM 'de' y", 'pt_BR')
         .format(widget.summaryData.selectedDate);
@@ -585,23 +557,11 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
         ? 'seguinte'
         : formattedDate;
 
-    // Convert price string to double
-    // double price = double.tryParse(widget.summaryData.spaceModel.preco
-    //         .replaceAll(RegExp(r'[^0-9,]'), '')
-    //         .replaceAll(',', '.')) ??
-    //     0.0;
-
     double? price = double.tryParse(widget.summaryData.spaceModel.preco);
-    // double? price =
-    //     transformarParaFormatoDecimal(widget.summaryData.spaceModel.preco);
-
     double totalPrice = hoursDifference * (price ?? 200.00);
-
-    // Calculate 3.5% of total price
     double feePercentage = 3.5 / 100;
     double feeAmount = totalPrice * feePercentage;
 
-    // Calculate final price after adding fee and subtracting cupom
     double? finalPrice;
     if (cupomModel != null) {
       finalPrice = (totalPrice + feeAmount) - cupomModel!.valorDesconto;
@@ -610,7 +570,6 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
       finalPrice = (totalPrice + feeAmount);
     }
 
-    // Format total price, fee amount, and final price as currency
     String formattedTotalPrice =
         NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$')
             .format(totalPrice);
@@ -620,796 +579,289 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
         NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$')
             .format(finalPrice);
 
+    final bottom = MediaQuery.of(context).viewPadding.bottom;
+    final hasCupom = cupomModel != null || widget.cupomModel != null;
+    final canReserve = widget.assinado && widget.html != null;
+
     return Scaffold(
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 18.0),
-          child: Container(
-            decoration: BoxDecoration(
-              //color: Colors.white.withOpacity(0.7),
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.5),
-                  spreadRadius: 2,
-                  blurRadius: 5,
-                  offset: const Offset(0, 2), // changes position of shadow
-                ),
-              ],
-            ),
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              child: const Icon(
-                Icons.arrow_back,
-                color: Colors.black,
-              ),
-            ),
-          ),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'Resumo da reserva',
-          style: TextStyle(
-              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
-        ),
-        elevation: 0,
-        backgroundColor: Colors.white,
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Resumo do evento',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
-              Container(
-                // padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: Colors.white,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.only(),
-                  child: Column(
-                    children: [
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 8, bottom: 8, left: 38),
-                          child: Text(
-                            'Seu evento acontecerá em:',
-                            style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 300,
-                        height: 260,
-                        child: Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(16.0),
-                              child: CarouselSlider(
-                                items: widget.summaryData.spaceModel.imagesUrl
-                                    .map((imageUrl) => Image.network(
-                                          imageUrl,
-                                          fit: BoxFit.cover,
-                                        ))
-                                    .toList(),
-                                options: CarouselOptions(
-                                  autoPlay: true,
-                                  aspectRatio: 16 / 12,
-                                  viewportFraction: 1.0,
-                                  enableInfiniteScroll: true,
-                                  // onPageChanged: (index, reason) {
-                                  //   setState(() {
-                                  //     _currentIndex = index;
-                                  //   });
-                                  // },
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 0,
-                              left: 20,
-                              right: 20,
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 250,
-                                        height: 80,
-                                        decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(20),
-                                            color: Colors.white,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.grey
-                                                    .withOpacity(0.5),
-                                                spreadRadius: 2,
-                                                blurRadius: 20,
-                                                offset: const Offset(0, 3),
-                                              ),
-                                            ]),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                  top: 8, left: 25),
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  Text(
-                                                    capitalizeFirstLetter(widget
-                                                        .summaryData
-                                                        .spaceModel
-                                                        .titulo),
-                                                    style: const TextStyle(
-                                                      fontFamily:
-                                                          'RedHatDisplay',
-                                                      fontSize: 14,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                  left: 25),
-                                              child: Text(
-                                                style: TextStyle(
-                                                    color: Colors.blueGrey[500],
-                                                    fontSize: 11),
-                                                capitalizeTitle(
-                                                    "${widget.summaryData.spaceModel.bairro}, ${widget.summaryData.spaceModel.cidade}"),
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                              height: 10,
-                                            ),
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                  left: 25, right: 30),
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceEvenly,
-                                                children: [
-                                                  Row(
-                                                    children: [
-                                                      Container(
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(5),
-                                                          color: _getColor(
-                                                            double.parse(widget
-                                                                .summaryData
-                                                                .spaceModel
-                                                                .averageRating),
-                                                          ),
-                                                        ),
-                                                        height: 20,
-                                                        width: 20,
-                                                        child: Center(
-                                                          child: Text(
-                                                            double.parse(widget
-                                                                    .summaryData
-                                                                    .spaceModel
-                                                                    .averageRating)
-                                                                .toStringAsFixed(
-                                                                    1),
-                                                            style: const TextStyle(
-                                                                color: Colors
-                                                                    .white,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                                fontSize: 10),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 3),
-                                                      Text(
-                                                          style:
-                                                              const TextStyle(
-                                                            color: Color(
-                                                                0xff5E5E5E),
-                                                            fontSize: 10,
-                                                          ),
-                                                          '(${widget.summaryData.spaceModel.numComments})'),
-                                                    ],
-                                                  ),
-                                                  Row(
-                                                    children: [
-                                                      Container(
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(5),
-                                                          color: const Color(
-                                                              0xff9747FF),
-                                                        ),
-                                                        width: 20,
-                                                        height: 20,
-                                                        child: const Icon(
-                                                          Icons.attach_money,
-                                                          size: 15,
-                                                          color: Colors.white,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 3),
-                                                      Text(
-                                                        style: const TextStyle(
-                                                            color: Color(
-                                                                0xff9747FF),
-                                                            fontSize: 10,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w700),
-                                                        "R\$ ${trocarPontoPorVirgula(widget.summaryData.spaceModel.preco)}/h",
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  Row(
-                                                    children: [
-                                                      const Icon(
-                                                        Icons.favorite,
-                                                        size: 20,
-                                                        color:
-                                                            Color(0xff9747FF),
-                                                      ),
-                                                      const SizedBox(width: 3),
-                                                      Text(
-                                                          style:
-                                                              const TextStyle(
-                                                            color: Color(
-                                                                0xff5E5E5E),
-                                                            fontSize: 10,
-                                                          ),
-                                                          "(${widget.summaryData.spaceModel.numLikes})"),
-                                                    ],
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            )
-                          ],
-                        ),
-                      ),
-                      const SizedBox(
-                        height: 35,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 38),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Com início em:',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 15),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    '${widget.summaryData.checkInTime}:00h ',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                  const Text('do dia ',
-                                      style: TextStyle(fontSize: 12)),
-                                  Text(
-                                    '${DateFormat('d \'de\' MMMM \'de\' y', 'pt_BR').format(widget.summaryData.selectedDate)}:',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Text(
-                              'Com término em:',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 15),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    '${widget.summaryData.checkOutTime}:59h ',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                  const Text('do dia ',
-                                      style: TextStyle(fontSize: 12)),
-                                  Text(
-                                    dayLabel,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(
-                              height: 10,
-                            ),
-                            Row(
-                              children: [
-                                const Text('Totalizando ',
-                                    style: TextStyle(fontSize: 12)),
-                                Text(
-                                  hoursDifference.toString(),
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700),
-                                ),
-                                const Text(' horas',
-                                    style: TextStyle(fontSize: 12)),
-                              ],
-                            ),
-                            const SizedBox(
-                              height: 16,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(
-                height: 32,
-              ),
-              const Text('Você tem um cupom?'),
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: TextField(
-                              controller: cupomController,
-                              decoration: InputDecoration(
-                                hintStyle: const TextStyle(fontSize: 12),
-                                filled: true,
-                                fillColor: Colors.white,
-                                prefixIcon: Padding(
-                                  padding: const EdgeInsets.all(10.0),
-                                  child: Image.asset(
-                                    'lib/assets/images/imagem_cupom.png',
-                                    height: 20,
-                                    width: 20,
-                                  ),
-                                ),
-                                hintText: 'Digite seu cupom aqui',
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                              ),
-                              style: const TextStyle(color: Colors.black),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          alignment: Alignment.center,
-                          height: 47,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xff9747FF),
-                                Color(0xff44300b1),
-                              ],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ),
-                          ),
-                          child: GestureDetector(
-                            onTap: checkCupom,
-                            child: const Text(
-                              'Aplicar',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (cupomModel != null || widget.cupomModel != null)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 10.0),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Cupom aplicado',
-                            style: TextStyle(fontSize: 10, color: Colors.red),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  children: [
-                    if (cupomModel != null || widget.cupomModel != null)
-                      Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 0, vertical: 14),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              color: Colors.white,
-                            ),
-                            child: Text(
-                              cupomModel != null
-                                  ? cupomModel!.codigo.toUpperCase()
-                                  : widget.cupomModel!.codigo.toUpperCase(),
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () async {
-                              final confirmed =
-                                  await ProfileActionDialog.showConfirm(
-                                context: context,
-                                title: 'Remover cupom',
-                                message:
-                                    'Tem certeza que quer remover o cupom? Se fizer isso, você terá que refazer a assinatura.',
-                                confirmLabel: 'Remover',
-                                danger: true,
-                              );
-                              if (confirmed != true) return;
-                              cupomModel = null;
-                              widget.cupomModel = null;
-                              widget.assinado = false;
-                              widget.html = null;
-                              setFuckingState();
-                            },
-                            child: const Padding(
-                              padding: EdgeInsets.only(right: 10.0),
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  'Remover',
-                                  style: TextStyle(
-                                      fontSize: 10, color: Colors.red),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(
-                height: 14,
-              ),
-              const Text(
-                'Resumo de valores',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-              ),
-              const SizedBox(
-                height: 14,
-              ),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+      backgroundColor: _bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + bottom + 88),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Subtotal',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    const SizedBox(
-                      height: 3,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 22),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          RichText(
-                            text: TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: hoursDifference.toString(),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: ' horas ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: 'x ',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: 'R\$ ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: trocarPontoPorVirgula(
-                                      widget.summaryData.spaceModel.preco),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            formattedTotalPrice,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ],
+                      'Confira os detalhes antes de finalizar',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _muted,
                       ),
                     ),
-                    const SizedBox(height: 15),
-                    Row(
-                      children: [
-                        const Text(
-                          'Taxa Concierge',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        const SizedBox(width: 5),
-                        GestureDetector(
-                          onTapDown: (details) => _handleTap(context, details),
-                          child: const Icon(
-                            Icons.help_outlined,
-                            color: Color(0xff595959),
-                            size: 17,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 14),
+                    _buildSpaceCard(),
+                    const SizedBox(height: 14),
+                    _buildScheduleCard(hoursDifference, dayLabel),
+                    const SizedBox(height: 14),
+                    _buildCupomSection(hasCupom),
+                    const SizedBox(height: 14),
+                    _buildValuesCard(
+                      hoursDifference: hoursDifference,
+                      formattedTotalPrice: formattedTotalPrice,
+                      formattedFeeAmount: formattedFeeAmount,
+                      formattedFinalPrice: formattedFinalPrice,
+                      finalPrice: finalPrice,
+                      hasCupom: hasCupom,
                     ),
-                    const SizedBox(
-                      height: 3,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 22),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          RichText(
-                            text: TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: '3,5 ',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: '% ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: 'x ',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: 'R\$ ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: formattedTotalPrice,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            formattedFeeAmount,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    if (cupomModel != null || widget.cupomModel != null)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Cupom adicionado',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          Text(
-                            cupomModel != null
-                                ? '- R\$ ${cupomModel!.valorDesconto}'
-                                : '- R\$ ${widget.cupomModel!.valorDesconto}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    const SizedBox(height: 40),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Total',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          widget.cupomModel != null
-                              ? NumberFormat.currency(
-                                      locale: 'pt_BR', symbol: 'R\$')
-                                  .format(finalPrice -
-                                      widget.cupomModel!.valorDesconto)
-                              : formattedFinalPrice,
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                      ],
+                    const SizedBox(height: 14),
+                    _buildPaymentCard(),
+                    const SizedBox(height: 14),
+                    _buildContractCard(
+                      hoursDifference: hoursDifference,
+                      formattedTotalPrice: formattedTotalPrice,
+                      formattedFeeAmount: formattedFeeAmount,
+                      formattedFinalPrice: formattedFinalPrice,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(
-                height: 20,
-              ),
-              const Text(
-                'Selecionar método de pagamento',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(
-                height: 15,
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 10, horizontal: 28),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(
+        bottom: bottom,
+        canReserve: canReserve,
+        hoursDifference: hoursDifference,
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Row(
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(),
+              borderRadius: BorderRadius.circular(14),
+              child: Ink(
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _accent.withOpacity(0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (card != null) ...[
-                      Image.asset(
-                        'lib/assets/images/icon_card_color.png',
-                        height: 23,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        "Cartão ${card!.cardName}",
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ] else if (card == null && isPix) ...[
-                      Image.asset(
-                        'lib/assets/images/logo_pix.png',
-                        height: 15,
-                      ),
-                      const SizedBox(width: 5),
-                      const Text(
-                        "Pix",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ] else if (card == null && !isPix) ...[
-                      const Text(
-                        "Nenhum método selecionado",
-                        style: TextStyle(
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () async {
-                        dynamic response = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) {
-                              return const Pagamentos(
-                                isReservationFlow: true,
-                              );
-                            },
-                          ),
-                        );
-                        if (response == null) return;
-                        if (response is CardModel) {
-                          card = response;
-                          isPix = false;
-                        } else if (response is bool && response) {
-                          isPix = true;
-                          card = null;
-                        }
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: _ink,
+                  size: 20,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Resumo da reserva',
+                  style: TextStyle(
+                    fontFamily: 'RedHatDisplay',
+                    fontWeight: FontWeight.w900,
+                    fontSize: 22,
+                    letterSpacing: -0.4,
+                    color: _ink,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Revise data, valores e pagamento',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12,
+                    color: _muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-                        setFuckingState();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 4.0),
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          color: _ink,
+        ),
+      ),
+    );
+  }
+
+  Widget _cardShell({required Widget child, EdgeInsetsGeometry? padding}) {
+    return Container(
+      width: double.infinity,
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+        boxShadow: [
+          BoxShadow(
+            color: _accent.withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildSpaceCard() {
+    final space = widget.summaryData.spaceModel;
+    final images = space.imagesUrl;
+    final rating = double.tryParse(space.averageRating) ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Seu evento acontecerá em'),
+        _cardShell(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(17),
+                ),
+                child: Stack(
+                  children: [
+                    if (images.isEmpty)
+                      AspectRatio(
+                        aspectRatio: 16 / 10,
+                        child: Container(
+                          color: _soft,
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_outlined,
+                              color: _accent,
+                              size: 36,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      CarouselSlider(
+                        items: images
+                            .map(
+                              (imageUrl) => Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                errorBuilder: (_, __, ___) => Container(
+                                  color: _soft,
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.broken_image_outlined,
+                                    color: _accent,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        options: CarouselOptions(
+                          aspectRatio: 16 / 10,
+                          viewportFraction: 1,
+                          enableInfiniteScroll: images.length > 1,
+                          autoPlay: images.length > 1,
+                          onPageChanged: (index, reason) {
+                            setState(() => _imageIndex = index);
+                          },
+                        ),
+                      ),
+                    if (images.length > 1)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 10,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(images.length, (index) {
+                            final active = _imageIndex == index;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: active ? 16 : 7,
+                              height: 7,
+                              margin:
+                                  const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(99),
+                                color: active
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.45),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _accent.withOpacity(0.28),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
                         child: Text(
-                          card == null && !isPix ? 'Escolher' : 'Trocar',
+                          'R\$ ${trocarPontoPorVirgula(space.preco)}/h',
                           style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            decoration: TextDecoration.underline,
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -1417,135 +869,840 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
                   ],
                 ),
               ),
-              const SizedBox(
-                height: 20,
-              ),
-              const Text(
-                'Contrato',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(
-                height: 15,
-              ),
-              GestureDetector(
-                onTap: () async {
-                  //todo: ver contrato assinado
-                  //todo: la dentro perguntar se quer assinar de novo
-                  if (widget.html != null) {
-                    dev.log('nav to hjtml page');
-                    final response = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HtmlPage(
-                          html: widget.html!,
-                          card: card,
-                        ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      capitalizeTitle(space.titulo),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'RedHatDisplay',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
                       ),
-                    );
-                    if (response == null) return;
-                    if (response) {
-                      replaceMarkers(
-                        hoursDifference: hoursDifference.toString(),
-                        image: null,
-                        valorTotalDasHoras: formattedTotalPrice,
-                        // valorDoDesconto: cupomModel != null
-                        //     ? cupomModel!.valorDesconto.toString()
-                        //     : '0',
-                        valorDaTaxaConcierge: formattedFeeAmount,
-                        //codigoDoCupom: cupomModel != null ? cupomModel!.codigo : '',
-                        valorTotalAPagar: formattedFinalPrice,
-                        valorDaMultaPorHoraExtrapolada: '',
-                        nomeDoCliente: '',
-                        cpfDoCliente: '',
-                      );
-                      return;
-                    } else {
-                      dev.log('usuario viu o html e nao quis trocar');
-                      return;
-                    }
-                  } else {
-                    dev.log('nav to contrato');
-                    replaceMarkers(
-                      hoursDifference: hoursDifference.toString(),
-                      image: null,
-                      valorTotalDasHoras: formattedTotalPrice,
-                      // valorDoDesconto: cupomModel != null
-                      //     ? cupomModel!.valorDesconto.toString()
-                      //     : '0',
-                      valorDaTaxaConcierge: formattedFeeAmount,
-                      //codigoDoCupom: cupomModel != null ? cupomModel!.codigo : '',
-                      valorTotalAPagar: formattedFinalPrice,
-                      valorDaMultaPorHoraExtrapolada: '',
-                      nomeDoCliente: '',
-                      cpfDoCliente: '',
-                    );
-                  }
-                },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 30, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: widget.assinado == false
-                      ? const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Ler e assinar contrato',
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                            Icon(
-                              Icons.arrow_forward_ios_outlined,
-                              size: 15,
-                            ),
-                          ],
-                        )
-                      : const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Contrato',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green),
-                            ),
-                            Text(
-                              'Assinar novamente?',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 15,
+                          color: _muted,
                         ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            capitalizeTitle('${space.bairro}, ${space.cidade}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: _muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _getColor(rating),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                rating.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '(${space.numComments})',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _muted,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _soft,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE0D0FF)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.favorite_rounded,
+                                size: 13,
+                                color: _accent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${space.numLikes}',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: _accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(
-                height: 3,
-              ),
-              if (widget.assinado == false)
-                const Padding(
-                  padding: EdgeInsets.only(left: 10.0),
-                  child: Text(
-                    'É necessário assinar o contrato antes de finalizar a reserva',
-                    style: TextStyle(fontSize: 10, color: Colors.red),
-                  ),
-                ),
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildScheduleCard(int hoursDifference, String dayLabel) {
+    final startDate = DateFormat("d 'de' MMMM 'de' y", 'pt_BR')
+        .format(widget.summaryData.selectedDate);
+    final checkIn =
+        '${widget.summaryData.checkInTime.toString().padLeft(2, '0')}:00';
+    final checkOut =
+        '${widget.summaryData.checkOutTime.toString().padLeft(2, '0')}:59';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Horário do evento'),
+        _cardShell(
+          child: Column(
+            children: [
+              _scheduleRow(
+                icon: Icons.login_rounded,
+                label: 'Início',
+                value: '$checkIn · $startDate',
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: _border),
+              ),
+              _scheduleRow(
+                icon: Icons.logout_rounded,
+                label: 'Término',
+                value: '$checkOut · $dayLabel',
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: _border),
+              ),
+              _scheduleRow(
+                icon: Icons.schedule_rounded,
+                label: 'Duração',
+                value: hoursDifference == 1
+                    ? '1 hora'
+                    : '$hoursDifference horas',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _scheduleRow({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: _soft,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: const Color(0xFFE0D0FF)),
+          ),
+          child: Icon(icon, size: 18, color: _accent),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: _muted,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCupomSection(bool hasCupom) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Cupom'),
+        _cardShell(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: _soft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE0D0FF)),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.local_offer_rounded,
+                            size: 18,
+                            color: _accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: cupomController,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: _ink,
+                              ),
+                              cursorColor: _accent,
+                              decoration: const InputDecoration(
+                                hintText: 'Digite seu cupom',
+                                hintStyle: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: _muted,
+                                ),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: checkCupom,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Ink(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF9747FF), Color(0xFF6100FF)],
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Aplicar',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (hasCupom) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFFAF3),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFB7E4C7)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: Color(0xFF22A06B),
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          (cupomModel ?? widget.cupomModel!)
+                              .codigo
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () async {
+                          final confirmed =
+                              await ProfileActionDialog.showConfirm(
+                            context: context,
+                            title: 'Remover cupom',
+                            message:
+                                'Tem certeza que quer remover o cupom? Se fizer isso, você terá que refazer a assinatura.',
+                            confirmLabel: 'Remover',
+                            danger: true,
+                          );
+                          if (confirmed != true) return;
+                          cupomModel = null;
+                          widget.cupomModel = null;
+                          widget.assinado = false;
+                          widget.html = null;
+                          setFuckingState();
+                        },
+                        child: const Text(
+                          'Remover',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFE5484D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildValuesCard({
+    required int hoursDifference,
+    required String formattedTotalPrice,
+    required String formattedFeeAmount,
+    required String formattedFinalPrice,
+    required double finalPrice,
+    required bool hasCupom,
+  }) {
+    final totalText = widget.cupomModel != null
+        ? NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$').format(
+            finalPrice - widget.cupomModel!.valorDesconto,
+          )
+        : formattedFinalPrice;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Resumo de valores'),
+        _cardShell(
+          child: Column(
+            children: [
+              _valueRow(
+                label: 'Subtotal',
+                detail:
+                    '$hoursDifference h × R\$ ${trocarPontoPorVirgula(widget.summaryData.spaceModel.preco)}',
+                value: formattedTotalPrice,
+              ),
+              const SizedBox(height: 12),
+              _valueRow(
+                label: 'Taxa Concierge',
+                detail: '3,5% × $formattedTotalPrice',
+                value: formattedFeeAmount,
+                trailing: GestureDetector(
+                  onTapDown: (details) => _handleTap(context, details),
+                  child: const Icon(
+                    Icons.help_outline_rounded,
+                    color: _muted,
+                    size: 16,
+                  ),
+                ),
+              ),
+              if (hasCupom) ...[
+                const SizedBox(height: 12),
+                _valueRow(
+                  label: 'Cupom',
+                  detail: 'Desconto aplicado',
+                  value: cupomModel != null
+                      ? '- R\$ ${cupomModel!.valorDesconto}'
+                      : '- R\$ ${widget.cupomModel!.valorDesconto}',
+                  valueColor: const Color(0xFF22A06B),
+                ),
+              ],
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Divider(height: 1, color: _border),
+              ),
+              Row(
+                children: [
+                  const Text(
+                    'Total',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: _ink,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    totalText,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: _accent,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _valueRow({
+    required String label,
+    required String detail,
+    required String value,
+    Color? valueColor,
+    Widget? trailing,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 6),
+                    trailing,
+                  ],
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: _muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: valueColor ?? _ink,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPaymentCard() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Método de pagamento'),
+        _cardShell(
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _soft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE0D0FF)),
+                ),
+                child: Center(
+                  child: card != null
+                      ? const Icon(
+                          Icons.credit_card_rounded,
+                          size: 20,
+                          color: _accent,
+                        )
+                      : isPix
+                          ? Image.asset(
+                              'lib/assets/images/logo_pix.png',
+                              height: 14,
+                            )
+                          : const Icon(
+                              Icons.credit_card_rounded,
+                              size: 20,
+                              color: _accent,
+                            ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      card != null
+                          ? 'Cartão ${card!.cardName}'
+                          : isPix
+                              ? 'Pix'
+                              : 'Nenhum método selecionado',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      card == null && !isPix
+                          ? 'Escolha como deseja pagar'
+                          : 'Toque para trocar',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: _muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () async {
+                    dynamic response = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) {
+                          return const Pagamentos(
+                            isReservationFlow: true,
+                          );
+                        },
+                      ),
+                    );
+                    if (response == null) return;
+                    if (response is CardModel) {
+                      card = response;
+                      isPix = false;
+                    } else if (response is bool && response) {
+                      isPix = true;
+                      card = null;
+                    }
+                    setFuckingState();
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Ink(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _soft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE0D0FF)),
+                    ),
+                    child: Text(
+                      card == null && !isPix ? 'Escolher' : 'Trocar',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContractCard({
+    required int hoursDifference,
+    required String formattedTotalPrice,
+    required String formattedFeeAmount,
+    required String formattedFinalPrice,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Contrato'),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () async {
+              if (widget.html != null) {
+                final response = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => HtmlPage(
+                      html: widget.html!,
+                      card: card,
+                    ),
+                  ),
+                );
+                if (response == null) return;
+                if (response) {
+                  replaceMarkers(
+                    hoursDifference: hoursDifference.toString(),
+                    image: null,
+                    valorTotalDasHoras: formattedTotalPrice,
+                    valorDaTaxaConcierge: formattedFeeAmount,
+                    valorTotalAPagar: formattedFinalPrice,
+                    valorDaMultaPorHoraExtrapolada: '',
+                    nomeDoCliente: '',
+                    cpfDoCliente: '',
+                  );
+                  return;
+                }
+                return;
+              } else {
+                replaceMarkers(
+                  hoursDifference: hoursDifference.toString(),
+                  image: null,
+                  valorTotalDasHoras: formattedTotalPrice,
+                  valorDaTaxaConcierge: formattedFeeAmount,
+                  valorTotalAPagar: formattedFinalPrice,
+                  valorDaMultaPorHoraExtrapolada: '',
+                  nomeDoCliente: '',
+                  cpfDoCliente: '',
+                );
+              }
+            },
+            borderRadius: BorderRadius.circular(18),
+            child: Ink(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: widget.assinado
+                      ? const Color(0xFFB7E4C7)
+                      : _border,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _accent.withOpacity(0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: widget.assinado
+                          ? const Color(0xFFEFFAF3)
+                          : _soft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: widget.assinado
+                            ? const Color(0xFFB7E4C7)
+                            : const Color(0xFFE0D0FF),
+                      ),
+                    ),
+                    child: Icon(
+                      widget.assinado
+                          ? Icons.verified_rounded
+                          : Icons.description_outlined,
+                      size: 18,
+                      color: widget.assinado
+                          ? const Color(0xFF22A06B)
+                          : _accent,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.assinado
+                              ? 'Contrato assinado'
+                              : 'Ler e assinar contrato',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: widget.assinado
+                                ? const Color(0xFF22A06B)
+                                : _ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.assinado
+                              ? 'Toque para assinar novamente'
+                              : 'Obrigatório para finalizar a reserva',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: widget.assinado
+                        ? const Color(0xFF22A06B)
+                        : _muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (!widget.assinado) ...[
+          const SizedBox(height: 8),
+          const Row(
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 14,
+                color: Color(0xFFE5484D),
+              ),
+              SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'É necessário assinar o contrato antes de finalizar',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFFE5484D),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBottomBar({
+    required double bottom,
+    required bool canReserve,
+    required int hoursDifference,
+  }) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: const Border(top: BorderSide(color: _border)),
+        boxShadow: [
+          BoxShadow(
+            color: _accent.withOpacity(0.06),
+            blurRadius: 14,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
-      backgroundColor: Colors.grey[100],
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
-        child: GestureDetector(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           onTap: () async {
-            //dev.log(widget.html.toString());
-            dev.log(widget.summaryData.selectedFinalDate.toString());
             if (!isPix && card == null) {
               Messages.showInfo(
                   'Selecione um método de pagamento para continuar', context);
@@ -1553,7 +1710,6 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
             }
 
             if (widget.assinado && widget.html != null && userModel != null) {
-              //todo: pode reservar
               final reservationModel = ReservationModel(
                 spaceId: widget.summaryData.spaceModel.spaceId,
                 locadorId: widget.summaryData.spaceModel.userId,
@@ -1594,9 +1750,7 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
                 return;
               }
 
-              // await showReservationLottieDialog();
               try {
-                dev.log('Pode reservar.');
                 await ReservaService()
                     .saveReservation(reservationModel: reservationModel);
                 Navigator.pop(context);
@@ -1616,33 +1770,49 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
                     'Não foi possível concluir a reserva', context);
               }
             } else {
-              //todo: nao pode reservar
               Messages.showInfo('Assine o contrato para alugar', context);
-              dev.log('NAO pode reservar.');
               Messages.showInfo('Complete os dados para continuar', context);
             }
           },
-          child: Container(
-              alignment: Alignment.center,
-              height: 35,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(50),
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xff9747FF),
-                    Color(0xff44300b1),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+          borderRadius: BorderRadius.circular(14),
+          child: Ink(
+            height: 52,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                colors: canReserve
+                    ? const [Color(0xFF9747FF), Color(0xFF6100FF)]
+                    : const [Color(0xFFC9B4F5), Color(0xFFA98BE8)],
               ),
-              child: const Text(
-                'Reservar',
-                style: TextStyle(
-                    fontSize: 12,
+              boxShadow: [
+                BoxShadow(
+                  color: _accent.withOpacity(canReserve ? 0.25 : 0.1),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Reservar',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white),
-              )),
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(width: 8),
+                Icon(
+                  Icons.check_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -1650,11 +1820,11 @@ class _ResumoReservaPageState extends State<ResumoReservaPage> {
 
   Color _getColor(double averageRating) {
     if (averageRating >= 4) {
-      return Colors.green; // Ícone verde para rating maior ou igual a 4
+      return const Color(0xFF22A06B);
     } else if (averageRating >= 2 && averageRating < 4) {
-      return Colors.orange; // Ícone laranja para rating entre 2 e 4 (exclusive)
+      return const Color(0xFFE67E22);
     } else {
-      return Colors.red; // Ícone vermelho para rating abaixo de 2
+      return const Color(0xFFE5484D);
     }
   }
 }
