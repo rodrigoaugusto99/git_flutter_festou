@@ -724,17 +724,13 @@ class _ChatPageState extends State<ChatPage> {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  DateTime _startOfCurrentWeek(DateTime now) {
+  /// Hoje + os 6 dias anteriores (7 dias no total).
+  bool _isWithinLastSevenDays(DateTime date) {
+    final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final daysFromSunday = today.weekday % 7;
-    return today.subtract(Duration(days: daysFromSunday));
-  }
-
-  bool _isInCurrentWeek(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
-    final start = _startOfCurrentWeek(DateTime.now());
-    final end = start.add(const Duration(days: 6));
-    return !day.isBefore(start) && !day.isAfter(end);
+    final oldest = today.subtract(const Duration(days: 6));
+    return !day.isBefore(oldest) && !day.isAfter(today);
   }
 
   String _chatDayLabel(DateTime date) {
@@ -746,7 +742,7 @@ class _ChatPageState extends State<ChatPage> {
     if (day == today) return 'Hoje';
     if (day == yesterday) return 'Ontem';
 
-    if (_isInCurrentWeek(date)) {
+    if (_isWithinLastSevenDays(date)) {
       final weekday = DateFormat('EEEE', 'pt_BR').format(date);
       return weekday[0].toUpperCase() + weekday.substring(1);
     }
