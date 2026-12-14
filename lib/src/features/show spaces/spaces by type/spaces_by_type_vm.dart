@@ -29,7 +29,7 @@ class SpacesByTypeVm extends ChangeNotifier {
   static const int pageSize = 2;
 
   SpacesByTypeVm(List<String> types) {
-    _selectedTypes = types; // 🔥 Salva os tipos selecionados
+    _selectedTypes = types;
     pagingController.addPageRequestListener((pageKey) {
       fetchSpaces(pageKey, _selectedTypes);
     });
@@ -112,9 +112,9 @@ class SpacesByTypeVm extends ChangeNotifier {
       }
 
       _filteredList = searchResults;
-      notifyListeners(); // 🔥 Garante que a UI receba a atualização
+      notifyListeners();
     } catch (e) {
-      log("❌ Erro ao buscar espaços por título: $e");
+      log("Erro ao buscar espaços por título: $e");
     } finally {
       _isLoading = false;
     }
@@ -159,7 +159,6 @@ class SpacesByTypeVm extends ChangeNotifier {
       if (spaceDocuments.docs.isEmpty) {
         log("No initial spaces found.");
         _allSpacesByType = [];
-        //notifyListeners();
         return;
       }
 
@@ -172,15 +171,11 @@ class SpacesByTypeVm extends ChangeNotifier {
         return mapSpaceDocumentToModel(doc, isFavorited);
       }).toList());
 
-      // **🚨 Atualiza _allSpacesByType antes de notificar**
       _allSpacesByType = initialSpaces;
       notifyListeners();
 
-      // **Atualiza o PagingController**
       final DocumentSnapshot lastDoc = spaceDocuments.docs.last;
       pagingController.appendPage(initialSpaces, lastDoc);
-
-      log("PagingController updated. Current items: ${pagingController.itemList?.length ?? 0}"); // 🛑 Depuração
     } catch (e) {
       log("Error fetching initial spaces: $e");
       pagingController.error = e;
@@ -189,10 +184,8 @@ class SpacesByTypeVm extends ChangeNotifier {
 
   Future<void> fetchSpaces(
       DocumentSnapshot? lastDocument, List<String> types) async {
-    if (_isFetching) return; // 🔥 Evita múltiplas chamadas simultâneas
+    if (_isFetching) return;
     _isFetching = true;
-
-    log("🔄 Iniciando fetchSpaces() para os tipos: $types");
 
     try {
       Query query = spacesCollection
@@ -202,37 +195,30 @@ class SpacesByTypeVm extends ChangeNotifier {
           .limit(pageSize);
 
       if (lastDocument != null) {
-        log("📌 Usando lastDocument para paginação: ${lastDocument.id}");
         query = query.startAfterDocument(lastDocument);
-      } else {
-        log("⚠️ Nenhum lastDocument, pegando primeira página.");
       }
 
       final querySnapshot = await query.get();
-      log("📌 Documentos retornados: ${querySnapshot.docs.length}");
 
       if (querySnapshot.docs.isEmpty) {
-        log("✅ Nenhum novo documento encontrado. Fim da paginação.");
-        pagingController.appendLastPage([]); // Finaliza paginação corretamente
+        pagingController.appendLastPage([]);
         return;
       }
 
       await Future.delayed(const Duration(seconds: 2)); // Simulação de atraso
 
-      final List<SpaceModel> newSpaces = querySnapshot.docs.map((doc) {
-        log("📌 Convertendo documento para SpaceModel: ${doc.id}");
-        return SpaceModel.fromMap(doc.data() as Map<String, dynamic>);
-      }).toList();
+      final userSpacesFavorite = await getUserFavoriteSpaces();
+      final List<SpaceModel> newSpaces =
+          await Future.wait(querySnapshot.docs.map((doc) {
+        final isFavorited =
+            userSpacesFavorite?.contains(doc['space_id']) ?? false;
+        return mapSpaceDocumentToModel(doc, isFavorited);
+      }));
 
-      // **🔹 Pegamos o último DocumentSnapshot corretamente**
       final DocumentSnapshot? lastDoc = getLastDocument(querySnapshot);
-      log("📌 Último documento desta página: ${lastDoc?.id ?? 'null'}");
 
-      // **🔹 Agora adicionamos corretamente os itens paginados**
       pagingController.appendPage(newSpaces, lastDoc);
     } catch (e, stacktrace) {
-      log("❌ Erro em fetchSpaces(): $e");
-      log("🔍 Stacktrace: $stacktrace");
       pagingController.error = e;
     } finally {
       _isFetching = false;
@@ -241,8 +227,7 @@ class SpacesByTypeVm extends ChangeNotifier {
 
   DocumentSnapshot? getLastDocument(QuerySnapshot querySnapshot) {
     if (querySnapshot.docs.isEmpty) return null;
-    return querySnapshot
-        .docs.last; // 🚨 Retorna o último DocumentSnapshot corretamente
+    return querySnapshot.docs.last;
   }
 
   final CollectionReference usersCollection =

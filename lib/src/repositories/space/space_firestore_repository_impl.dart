@@ -11,6 +11,7 @@ import 'package:festou/src/models/user_model.dart';
 import 'package:festou/src/repositories/feedback/feedback_firestore_repository.dart';
 import 'package:festou/src/repositories/images/images_storage_repository.dart';
 import 'package:festou/src/repositories/space/space_firestore_repository.dart';
+import 'package:festou/src/services/favorite_space_helper.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class SpaceFirestoreRepositoryImpl implements SpaceFirestoreRepository {
@@ -51,16 +52,8 @@ class SpaceFirestoreRepositoryImpl implements SpaceFirestoreRepository {
         double latitude,
         double longitude,
         Days days,
-        //String deletedAt,
-        //String cnpjEmpresaLocadora,
-        // String locadorCpf,
-        // String nomeEmpresaLocadora,
-        // String locadorAssinatura,
       }) spaceData) async {
     try {
-      // Crie um novo espaço com os dados fornecidos
-
-      // Consulte a coleção 'spaces' para verificar se um espaço com as mesmas informações já existe.
       final existingSpace = await spacesCollection
           .where('deletedAt', isNull: true)
           .where('titulo', isEqualTo: spaceData.titulo)
@@ -71,7 +64,6 @@ class SpaceFirestoreRepositoryImpl implements SpaceFirestoreRepository {
           .where('cidade', isEqualTo: spaceData.cidade)
           .get();
 
-      // Se não houver documentos correspondentes, insira o novo espaço.
       if (existingSpace.docs.isEmpty) {
         await imagesStorageRepository.uploadSpaceImages(
           imageFiles: spaceData.imageFiles,
@@ -147,18 +139,11 @@ class SpaceFirestoreRepositoryImpl implements SpaceFirestoreRepository {
   @override
   Future<Either<RepositoryException, List<SpaceModel>>> getAllSpaces() async {
     try {
-      //pega todos os documentos dos espaços
       final allSpaceDocuments =
           await spacesCollection.where('deletedAt', isNull: true).get();
 
-//await pois retorna future
-//pega os favoritos do usuario
       final userSpacesFavorite = await getUserFavoriteSpaces();
 
-/*percorre todos os espaços levando em conta os favoritos
-p decidir o isFavorited*/
-
-//todo: mapSpaceDocumentToModel ajustado
       List<SpaceModel> spaceModels =
           await Future.wait(allSpaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -178,11 +163,10 @@ p decidir o isFavorited*/
     LatLngBounds visibleRegion,
   ) async {
     try {
-      // Acesse sua coleção "spaces" no Firestore
       QuerySnapshot surroundingSpaces = await spacesCollection
           .where('deletedAt', isNull: true)
           .where(
-            'latitude', // Substitua 'latitude' pelo nome do campo correspondente no Firestore
+            'latitude',
             isGreaterThanOrEqualTo: visibleRegion.southwest.latitude,
             isLessThanOrEqualTo: visibleRegion.northeast.latitude,
           )
@@ -191,16 +175,14 @@ p decidir o isFavorited*/
       surroundingSpaces = await spacesCollection
           .where('deletedAt', isNull: true)
           .where(
-            'longitude', // Substitua 'longitude' pelo nome do campo correspondente no Firestore
+            'longitude',
             isGreaterThanOrEqualTo: visibleRegion.southwest.longitude,
             isLessThanOrEqualTo: visibleRegion.northeast.longitude,
           )
           .get();
 
-      // Obtém os favoritos do usuário
       final userSpacesFavorite = await getUserFavoriteSpaces();
 
-      // Mapeia os documentos para modelos de espaço
       List<SpaceModel> spaceModels =
           await Future.wait(surroundingSpaces.docs.map((spaceDocument) async {
         final isFavorited =
@@ -219,17 +201,13 @@ p decidir o isFavorited*/
   @override
   Future<Either<RepositoryException, List<SpaceModel>>> getMySpaces() async {
     try {
-      //espaços a serem buildado
       final mySpaceDocuments = await spacesCollection
           .where('user_id', isEqualTo: user.uid)
           .where('deletedAt', isNull: true)
           .get();
 
-//favoritos do usuario
       final userSpacesFavorite = await getUserFavoriteSpaces();
 
-//percorre tudo.
-//todo: mapSpaceDocumentToModel ajustado
       List<SpaceModel> spaceModels =
           await Future.wait(mySpaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -252,22 +230,12 @@ p decidir o isFavorited*/
       //lista de espaços favoritados pelo usuario
       final userSpacesFavorite = await getUserFavoriteSpaces();
 
-/*pegando os documentos dos espaços que seu id está na tal lista de favoritados pelo usuario
-    Agora, em vez de buscar todos os espaços, filtramos diretamente os favoritos
-    
-    o retorno da lista de espaços favoritados serve para atribuir o 
-    isFavorited na hora de exibir os espaços
-    
-    */
       if (userSpacesFavorite != null && userSpacesFavorite.isNotEmpty) {
         final favoriteSpaceDocuments = await spacesCollection
             .where('space_id', whereIn: userSpacesFavorite)
             .where('deletedAt', isNull: true)
             .get();
 
-//pra percorrer tudo, precisamos ter a lista de favoritados pelo usuario
-//e a lista de documentos dos espaços que devem ser buildados
-//todo: mapSpaceDocumentToModel ajustado
         List<SpaceModel> spaceModels = await Future.wait(
           favoriteSpaceDocuments.docs.map((spaceDocument) async {
             final isFavorited =
@@ -277,8 +245,7 @@ p decidir o isFavorited*/
         );
 
         return Success(spaceModels);
-      } //tratando caso emm que nao há espaços favoritados pelo usario
-      else {
+      } else {
         return Success([]);
       }
     } catch (e) {
@@ -292,51 +259,30 @@ p decidir o isFavorited*/
   Future<Either<RepositoryException, Nil>> toggleFavoriteSpace(
       String spaceId, bool isFavorited) async {
     try {
-      // Busca o documento do usuário
       QuerySnapshot querySnapshot =
           await usersCollection.where("uid", isEqualTo: user.uid).get();
 
       if (querySnapshot.docs.length == 1) {
         final userDocument = querySnapshot.docs.first;
 
-        // Atualiza o documento do usuário
-        if (isFavorited) {
-          await userDocument.reference.update({
-            'spaces_favorite': FieldValue.arrayUnion([spaceId]),
-          });
-          log('sucesso! - add -  $spaceId');
-        } else {
-          await userDocument.reference.update({
-            'spaces_favorite': FieldValue.arrayRemove([spaceId]),
-          });
-          log('sucesso! - removed -  $spaceId');
-        }
-
-        // Busca o documento do espaço pelo space_id
         QuerySnapshot spaceSnapshot = await spacesCollection
             .where('space_id', isEqualTo: spaceId)
             .where('deletedAt', isNull: true)
             .limit(1)
             .get();
 
-        if (spaceSnapshot.docs.isNotEmpty) {
-          final spaceDocument = spaceSnapshot.docs.first;
-
-          // Atualiza o campo num_likes no documento do espaço
-          if (isFavorited) {
-            await spaceDocument.reference.update({
-              'num_likes': FieldValue.increment(1),
-            });
-          } else {
-            await spaceDocument.reference.update({
-              'num_likes': FieldValue.increment(-1),
-            });
-          }
-        } else {
+        if (spaceSnapshot.docs.isEmpty) {
           log('Nenhum documento do espaço foi encontrado.');
           return Failure(RepositoryException(
               message: 'Espaço não encontrado no banco de dados'));
         }
+
+        await setSpaceFavorite(
+          userRef: userDocument.reference,
+          spaceRef: spaceSnapshot.docs.first.reference,
+          spaceId: spaceId,
+          favorite: isFavorited,
+        );
 
         return Success(nil);
       } else {
@@ -351,9 +297,6 @@ p decidir o isFavorited*/
     }
   }
 
-//build dos espaços
-//todo: buildar levando em conta espaços e lista de favoritos
-
   Future<String> getLocadorName(String userId) async {
     final userDocument =
         await usersCollection.where('uid', isEqualTo: userId).get();
@@ -363,7 +306,6 @@ p decidir o isFavorited*/
       return locadorName;
     }
 
-    // Trate o caso em que nenhum espaço foi encontrado.
     throw Exception("Espaço não encontrado");
   }
 
@@ -376,7 +318,6 @@ p decidir o isFavorited*/
       return locadorAvatar;
     }
 
-    // Trate o caso em que nenhum espaço foi encontrado.
     throw Exception("Espaço não encontrado");
   }
 
@@ -419,15 +360,9 @@ p decidir o isFavorited*/
       return userDocument.docs.first;
     }
 
-    // Trate o caso em que nenhum usuário foi encontrado.
-    //se esse erro ocorrer la numm metodo que chama getUsrDocument, o (e) do catch vai ter essa msg
     throw Exception("Usuário n encontrado");
-    //! erro as vezes, se deletar a conta com google e criar de novo rapidao, o
-    //!documento no firestore e auth estão certos, com o mesmo id, mas o objeto user do auth que o programa
-    //!carrega primeiramente é o anterior já excluido, com o uid antigo
   }
 
-//retorna a lista de ids dos espaços favoritados pelo usuario
   Future<List<String>?> getUserFavoriteSpaces() async {
     final userDocument = await getUserDocument();
 
@@ -444,7 +379,6 @@ p decidir o isFavorited*/
   Future<Either<RepositoryException, List<SpaceModel>>> getSpacesByType(
       List<String> types) async {
     try {
-      // Consulta espaços onde o campo "selectedTypes" contenha pelo menos um dos tipos da lista.
       final spaceDocuments = await spacesCollection
           .where('selectedTypes', arrayContainsAny: types)
           .where('deletedAt', isNull: true)
@@ -452,7 +386,6 @@ p decidir o isFavorited*/
 
       final userSpacesFavorite = await getUserFavoriteSpaces();
 
-      // Mapeia os documentos de espaço para objetos SpaceModel.
       List<SpaceModel> spaceModels =
           await Future.wait(spaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -476,10 +409,8 @@ p decidir o isFavorited*/
   Future<Either<RepositoryException, List<SpaceModel>>> getSugestions(
       SpaceModel spaceModel) async {
     try {
-      // Obtém os tipos do espaço fornecido.
       final selectedTypes = spaceModel.selectedTypes;
 
-      // Consulta espaços que possuam pelo menos um dos tipos encontrados.
       final spacesResult = await getSpacesWithSameTypes(selectedTypes);
 
       switch (spacesResult) {
@@ -502,13 +433,11 @@ p decidir o isFavorited*/
     try {
       final userSpacesFavorite = await getUserFavoriteSpaces();
 
-      // Consulta espaços onde o campo "selectedTypes" contenha pelo menos um dos tipos da lista.
       final spaceDocuments = await spacesCollection
           .where('selectedTypes', arrayContainsAny: types)
           .where('deletedAt', isNull: true)
           .get();
 
-      // Mapeia os documentos de espaço para objetos SpaceModel.
       List<SpaceModel> spaceModels =
           await Future.wait(spaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -538,13 +467,11 @@ p decidir o isFavorited*/
             .where('selectedTypes', arrayContainsAny: selectedTypes)
             .where('deletedAt', isNull: true);
       } else {
-        // Se a lista  estiver vazia, retorne uma lista vazia diretamente.
         return Success([]);
       }
 
       final spaceDocuments = await query.where('deletedAt', isNull: true).get();
 
-      // Mapeia os documentos de espaço para objetos SpaceModel.
       final spaceModels =
           await Future.wait(spaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -580,7 +507,6 @@ p decidir o isFavorited*/
 
       final spaceDocuments = await query.where('deletedAt', isNull: true).get();
 
-      // Mapeia os documentos de espaço para objetos SpaceModel.
       final spaceModels =
           await Future.wait(spaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -606,18 +532,15 @@ p decidir o isFavorited*/
       Query query = spacesCollection;
 
       if (selectedServices != null && selectedServices.isNotEmpty) {
-        // Filtra espaços que contenham pelo menos um dos serviços selecionados
         query = query
             .where('selectedServices', arrayContainsAny: selectedServices)
             .where('deletedAt', isNull: true);
       } else {
-        // Se a lista selectedServices estiver vazia, retorne uma lista vazia diretamente.
         return Success([]);
       }
 
       final spaceDocuments = await query.where('deletedAt', isNull: true).get();
 
-      // Mapeia os documentos de espaço para objetos SpaceModel.
       final spaceModels =
           await Future.wait(spaceDocuments.docs.map((spaceDocument) {
         final isFavorited =
@@ -676,7 +599,7 @@ p decidir o isFavorited*/
             .toList();
         return Success(finalIntersection);
       } else {
-        return Success([]); // Todas as listas estão vazias
+        return Success([]);
       }
     } catch (e) {
       log('Erro ao recuperar espaços filtrados no filterSpaces: $e');

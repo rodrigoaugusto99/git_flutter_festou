@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:festou/src/services/favorite_space_helper.dart';
 import 'package:festou/src/services/storage_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:festou/src/core/exceptions/repository_exception.dart';
@@ -25,7 +26,6 @@ class SpaceService {
           .get();
 
       if (mySpaceDocument.docs.isEmpty) return null;
-      //favoritos do usuario
       final userSpacesFavorite = await getUserFavoriteSpaces();
       final doc = mySpaceDocument.docs.first;
       final isFavorited =
@@ -82,15 +82,10 @@ class SpaceService {
         await usersCollection.where('uid', isEqualTo: user.uid).get();
 
     if (userDocument.docs.isNotEmpty) {
-      return userDocument.docs[0]; // Retorna o primeiro documento encontrado.
+      return userDocument.docs[0];
     }
 
-    // Trate o caso em que nenhum usuário foi encontrado.
-    //se esse erro ocorrer la numm metodo que chama getUsrDocument, o (e) do catch vai ter essa msg
     throw Exception("Usuário n encontrado");
-    //! erro as vezes, se deletar a conta com google e criar de novo rapidao, o
-    //!documento no firestore e auth estão certos, com o mesmo id, mas o objeto user do auth que o programa
-    //!carrega primeiramente é o anterior já excluido, com o uid antigo
   }
 
   Future<void> updateSpace({
@@ -108,9 +103,6 @@ class SpaceService {
 
     if (querySnapshot.docs.length == 1) {
       DocumentReference spaceDocRef = querySnapshot.docs[0].reference;
-
-      // Atualize o documento do usuário com os novos dados
-      //await spaceDocRef.update(newSpaceInfos);
 
       List<String> stringImagesToAdd = [];
       for (final file in imageFilesToDownload) {
@@ -146,14 +138,12 @@ class SpaceService {
 
       log('Informações do espaço atualizadas com sucesso!');
     } else if (querySnapshot.docs.isEmpty) {
-      // Nenhum documento com o userId especificado foi encontrado
       log('Usuário não encontrado no firestore.');
     }
   }
 
   Future<List<SpaceModel>?> getMySpaces() async {
     try {
-      //espaços a serem buildado
       final mySpaceDocuments = await spacesCollection
           .where('user_id', isEqualTo: user.uid)
           .where('deletedAt', isNull: true)
@@ -173,51 +163,30 @@ class SpaceService {
 
   Future<void> toggleFavoriteSpace(String spaceId, bool isFavorited) async {
     try {
-      // Busca o documento do usuário
       QuerySnapshot querySnapshot =
           await usersCollection.where("uid", isEqualTo: user.uid).get();
 
       if (querySnapshot.docs.length == 1) {
         final userDocument = querySnapshot.docs.first;
 
-        // Atualiza o documento do usuário
-        if (isFavorited) {
-          await userDocument.reference.update({
-            'spaces_favorite': FieldValue.arrayUnion([spaceId]),
-          });
-          log('sucesso! - add -  $spaceId');
-        } else {
-          await userDocument.reference.update({
-            'spaces_favorite': FieldValue.arrayRemove([spaceId]),
-          });
-          log('sucesso! - removed -  $spaceId');
-        }
-
-        // Busca o documento do espaço pelo space_id
         QuerySnapshot spaceSnapshot = await spacesCollection
             .where('space_id', isEqualTo: spaceId)
             .where('deletedAt', isNull: true)
             .limit(1)
             .get();
 
-        if (spaceSnapshot.docs.isNotEmpty) {
-          final spaceDocument = spaceSnapshot.docs.first;
-
-          // Atualiza o campo num_likes no documento do espaço
-          if (isFavorited) {
-            await spaceDocument.reference.update({
-              'num_likes': FieldValue.increment(1),
-            });
-          } else {
-            await spaceDocument.reference.update({
-              'num_likes': FieldValue.increment(-1),
-            });
-          }
-        } else {
+        if (spaceSnapshot.docs.isEmpty) {
           log('Nenhum documento do espaço foi encontrado.');
           throw RepositoryException(
               message: 'Espaço não encontrado no banco de dados');
         }
+
+        await setSpaceFavorite(
+          userRef: userDocument.reference,
+          spaceRef: spaceSnapshot.docs.first.reference,
+          spaceId: spaceId,
+          favorite: isFavorited,
+        );
       } else {
         log('Nenhum documento de usuário foi encontrado, ou mais de 1 foi encontrado.');
 
